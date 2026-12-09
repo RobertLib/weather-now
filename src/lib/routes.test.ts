@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { LOCALES } from "@/i18n/config";
-import { CITY_VIEWS, countryPath, parseCityView, placePath } from "@/lib/routes";
+import { CITY_VIEWS, climateViewSegments, countryPath, monthSlug, parseCityView, placePath } from "@/lib/routes";
 
 const country = { slug: { en: "czechia", cs: "cesko" } };
 const place = { slug: { en: "prague", cs: "praha" } };
@@ -21,6 +21,19 @@ describe("city routes", () => {
       const path = placePath(locale, country, place, "climate", month);
       expect(parseCityView(locale, viewSegments(path, locale))).toEqual({ view: "climate", month });
     }
+  });
+
+  it.each(LOCALES)("maps the climate routes' params back to their view in %s", (locale) => {
+    const path = placePath(locale, country, place, "climate");
+    expect(climateViewSegments(locale)).toEqual(viewSegments(path, locale));
+    expect(parseCityView(locale, climateViewSegments(locale))).toEqual({ view: "climate" });
+    for (let month = 0; month < 12; month++) {
+      expect(parseCityView(locale, climateViewSegments(locale, [monthSlug(locale, month)]))).toEqual({
+        view: "climate",
+        month,
+      });
+    }
+    expect(parseCityView(locale, climateViewSegments(locale, ["nope"]))).toBeNull();
   });
 
   it("builds the documented URLs", () => {

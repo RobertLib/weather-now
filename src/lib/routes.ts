@@ -168,6 +168,15 @@ export function parseCityView(
   return month >= 0 ? { view, month } : null;
 }
 
+/**
+ * The `[[...view]]` segments of a climate URL, for the climate routes: they
+ * live in their own static folder (`climate` / `podnebi`) so they can be cached
+ * without the hourly revalidation of the forecast views.
+ */
+export function climateViewSegments(locale: Locale, month: string[] = []): string[] {
+  return [SEGMENTS[locale].views.climate, ...month];
+}
+
 export function monthSlug(locale: Locale, month: number): string {
   return SEGMENTS[locale].months[month];
 }

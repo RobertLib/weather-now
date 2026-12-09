@@ -2,7 +2,8 @@ import { CityPage, CityParams, cityMetadata } from "@/views/city/CityPage";
 
 export const revalidate = 3600;
 
-// Rendered on first request, then cached and refreshed hourly (ISR).
+// Rendered on first request, then cached and refreshed hourly (ISR). Climate
+// pages are served by the sibling static folder, without time-based revalidation.
 export function generateStaticParams() {
   return [];
 }

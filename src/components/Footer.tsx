@@ -5,6 +5,7 @@ import { getCountry, popularPlaces, topCountries } from "@/lib/places";
 import { CLIMATE_PROVIDERS } from "@/lib/climate";
 import { countryPath, pagePath, placePath, worldPath } from "@/lib/routes";
 import LanguageLink from "./LanguageLink";
+import Copyright from "./Copyright";
 
 /** GitHub mark — lucide-react dropped brand icons in v1, so it lives inline. */
 function GithubMark({ className }: { className?: string }) {
@@ -25,6 +26,7 @@ export default function Footer({ locale }: { locale: Locale }) {
   const t = getDictionary(locale);
   const popular = popularPlaces(locale);
   const countries = topCountries(locale);
+  const year = new Date().getFullYear();
 
   return (
     <footer className="border-t border-white/10 bg-slate-950/70 text-slate-300 backdrop-blur-xl">
@@ -144,7 +146,7 @@ export default function Footer({ locale }: { locale: Locale }) {
             </a>
             )
           </p>
-          <p className="text-sm text-slate-400">{t.footer.copyright(new Date().getFullYear())}</p>
+          <Copyright text={t.footer.copyright(year)} year={year} />
           <p className="mx-auto max-w-2xl text-xs text-slate-500">{t.footer.disclaimer}</p>
         </div>
       </div>
