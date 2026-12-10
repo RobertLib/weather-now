@@ -172,15 +172,13 @@ export function Section({
   title,
   children,
   aside,
-  className,
 }: {
   title: string;
   children: React.ReactNode;
   aside?: React.ReactNode;
-  className?: string;
 }) {
   return (
-    <Card title={title} action={aside} className={className}>
+    <Card title={title} action={aside}>
       {children}
     </Card>
   );

@@ -6,7 +6,7 @@ import { Locale } from "@/i18n/config";
 import { useI18n } from "@/i18n/client";
 import { getDictionary } from "@/i18n";
 import { PlaceIndex, indexPlacePath, loadPlaceIndex } from "@/lib/places-client";
-import { SITE_URL, absoluteUrl } from "@/lib/routes";
+import { SITE_URL, absoluteUrl, embedPath } from "@/lib/routes";
 
 type Theme = "auto" | "light" | "dark";
 
@@ -54,7 +54,7 @@ export default function WidgetBuilder() {
   const L = lang === "en" ? 0 : 1;
   const country = selected && index ? index.countries[selected[1]] : null;
   const embedSrc =
-    selected && country ? `/embed/${lang}/${country[2 + L]}/${selected[4 + L]}?theme=${theme}` : null;
+    selected && country ? `${embedPath(lang, country[2 + L], selected[4 + L] as string)}?theme=${theme}` : null;
   const pageUrl =
     selected && index ? absoluteUrl(indexPlacePath(index, selected, lang)) : SITE_URL;
   const name = selected ? selected[2 + L] : "";

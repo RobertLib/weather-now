@@ -49,7 +49,7 @@ export default function SearchDialog() {
       >
         <Search className="h-4 w-4 shrink-0" aria-hidden="true" />
         <span className="hidden flex-1 truncate text-left sm:block">{t.search.placeholder}</span>
-        <kbd className="hidden rounded-md border border-line bg-subtle px-1.5 font-sans text-[11px] leading-5 font-medium text-ink-3 sm:block">
+        <kbd className="hidden rounded-md border border-line bg-subtle px-1.5 font-sans text-[11px] leading-5 font-medium text-ink-3 sm:block pointer-coarse:hidden">
           /
         </kbd>
       </button>

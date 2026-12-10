@@ -95,7 +95,9 @@ export function buildInsights(
     });
   }
 
-  if (kind === "snow" || (feels <= 1 && current.humidity > 80)) {
+  // The air temperature, not the felt one: wind chill makes an ordinary windy
+  // +5 °C "feel" like 0 °C, but surfaces only ice near freezing.
+  if (kind === "snow" || (current.temp <= 1 && current.humidity > 80)) {
     insights.push({
       id: "ice",
       icon: "snow",

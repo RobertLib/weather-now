@@ -9,6 +9,7 @@ import { dayKey, formatHour, formatWeekday } from "@/lib/datetime";
 import { useI18n } from "@/i18n/client";
 import { describe } from "@/i18n";
 import { smoothPath } from "@/lib/chart";
+import { formatPercent } from "@/lib/format";
 import WeatherIcon from "./WeatherIcon";
 
 interface HourlyForecastProps {
@@ -85,7 +86,7 @@ export default function HourlyForecast({ items, tz, units, now }: HourlyForecast
                 {/* The curve band; the SVG overlay draws in it. */}
                 <span className="sr-only">
                   {label}: {formatTemp(item.temp, units)}
-                  {pop !== null ? `, ${t.common.rainChance} ${pop}%` : ""}
+                  {pop !== null ? `, ${t.common.rainChance} ${formatPercent(pop, locale)}` : ""}
                 </span>
                 <span aria-hidden="true" style={{ height: CURVE_H }} className="block w-full" />
                 <span
@@ -100,7 +101,7 @@ export default function HourlyForecast({ items, tz, units, now }: HourlyForecast
                       style={{ height: `${pop ?? 0}%`, opacity: 0.35 + (pop ?? 0) / 150 }}
                     />
                   </span>
-                  {pop === null ? "—" : `${pop}%`}
+                  {pop === null ? "—" : formatPercent(pop, locale)}
                 </span>
                 <span className="tabular mt-1 flex items-center gap-1 text-[11px] text-ink-3" aria-hidden="true">
                   <Navigation2

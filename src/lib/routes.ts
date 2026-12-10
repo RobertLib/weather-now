@@ -148,12 +148,9 @@ export function viewPathFrom(locale: Locale, overviewPath: string, view: Exclude
   return `${overviewPath}/${SEGMENTS[locale].views[view]}`;
 }
 
-export function embedPath(
-  locale: Locale,
-  country: Sluggable,
-  place: Sluggable
-): string {
-  return `/embed/${locale}/${country.slug[locale]}/${place.slug[locale]}`;
+/** The embeddable widget, from the country's and place's slugs in `locale`. */
+export function embedPath(locale: Locale, countrySlug: string, placeSlug: string): string {
+  return `/embed/${locale}/${countrySlug}/${placeSlug}`;
 }
 
 /** Inverse of `placePath` for the optional `[[...view]]` segment. */

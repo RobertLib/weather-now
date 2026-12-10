@@ -18,10 +18,12 @@ const r = (n: number) => Math.round(n);
 const dec = (n: number) => n.toLocaleString("cs-CZ", { maximumFractionDigits: 1 });
 /** A rounded temperature with a real minus sign. */
 const deg = (c: number) => signed(Math.round(c));
-const T = (c: number) => `${deg(c)} °C`;
-const pct = (p: number) => `${r(p * 100)} %`;
-const mm = (v: number) => `${v < 10 ? dec(Math.round(v * 10) / 10) : r(v)} mm`;
-const kmh = (ms: number) => `${r(ms * 3.6)} km/h`;
+/** Units follow their number after a no-break space, so a line never starts with "°C". */
+const T = (c: number) => `${deg(c)}\u00a0°C`;
+/** Czech puts a space before the sign; a no-break one, so it never wraps alone. */
+const pct = (p: number) => `${r(p * 100)}\u00a0%`;
+const mm = (v: number) => `${v < 10 ? dec(Math.round(v * 10) / 10) : r(v)}\u00a0mm`;
+const kmh = (ms: number) => `${r(ms * 3.6)}\u00a0km/h`;
 
 /** 1 den · 2–4 dny · 5+ dní */
 function plural(n: number, one: string, few: string, many: string): string {
@@ -149,7 +151,7 @@ const cs: Dictionary = {
     feelsLike: "Pocitově",
     humidity: "Vlhkost",
     precipitation: "Srážky",
-    rainChance: "Šance srážek",
+    rainChance: "Šance na srážky",
     uv: "UV index",
     sunrise: "Východ",
     sunset: "Západ",
@@ -209,9 +211,11 @@ const cs: Dictionary = {
     heading: "Vaše místa",
     save: "Uložit do mých míst",
     unsave: "Odebrat z mých míst",
-    remove: (name: string) => `Odebrat ${name} z mých míst`,
-    saved: (name: string) => `${name} uloženo do vašich míst`,
-    removed: (name: string) => `${name} odebráno z vašich míst`,
+    // The place name goes last, after a colon: it can't be declined, and
+    // "Praha uloženo" wouldn't agree in gender.
+    remove: (name: string) => `Odebrat z mých míst: ${name}`,
+    saved: (name: string) => `Uloženo do vašich míst: ${name}`,
+    removed: (name: string) => `Odebráno z vašich míst: ${name}`,
     limit: (n: number) => `Uložit můžete nejvýše ${n} míst`,
   },
 
@@ -296,7 +300,7 @@ const cs: Dictionary = {
       "Poslední čtvrť",
       "Ubývající srpek",
     ],
-    illuminated: (p: number) => `osvětleno ${p} %`,
+    illuminated: (p: number) => `osvětleno ${p}\u00a0%`,
     fullTonight: "úplněk dnes v noci",
     fullIn: (n: number) => `úplněk za ${days(n)}`,
     polar: {
@@ -345,7 +349,7 @@ const cs: Dictionary = {
     },
     umbrellaTitle: "Vezměte si deštník",
     umbrellaText: (p: number, at: string) =>
-      `Pravděpodobnost srážek ${r(p * 100)} % kolem ${at}.`,
+      `Pravděpodobnost srážek ${r(p * 100)}\u00a0% kolem ${at}.`,
     dryTitle: "Bez deště",
     dryText: "Během příštích 12 hodin se nečekají žádné významné srážky.",
     windTitle: "Větrno",
@@ -354,20 +358,20 @@ const cs: Dictionary = {
     iceText: "Teploty kolem nuly a vysoká vlhkost — povrchy mohou klouzat.",
     bestTitle: (at: string) => `Nejlepší chvíle: ${at}`,
     bestText: (t: string, p: number) =>
-      `${t} a ${r(p * 100)} % šance na srážky — to nejlepší z příštího dne.`,
+      `${t} a ${r(p * 100)}\u00a0% šance na srážky — to nejlepší z příštího dne.`,
     swingTitle: "Velký teplotní rozdíl",
     swingText: (delta: string) =>
       `Mezi maximem a minimem za příštích 24 hodin je asi ${delta} — oblečte se do vrstev.`,
     dryAirTitle: "Velmi suchý vzduch",
-    dryAirText: (h: number) => `Vlhkost je jen ${h} % — mějte po ruce vodu.`,
+    dryAirText: (h: number) => `Vlhkost je jen ${h}\u00a0% — mějte po ruce vodu.`,
     muggyTitle: "Dusno",
-    muggyText: (h: number) => `Vlhkost ${h} % — bude se zdát tepleji, než ukazuje teploměr.`,
+    muggyText: (h: number) => `Vlhkost ${h}\u00a0% — bude se zdát tepleji, než ukazuje teploměr.`,
     uvTitle: "Silné slunce",
     uvText: (uv: number) => `UV index dnes dosáhne ${r(uv)} — opalovací krém a sluneční brýle.`,
   },
 
   activities: {
-    title: "Dobrý den na…",
+    title: "Dnes se hodí na…",
     winner: (label: string, emoji: string) => `Dnešní vítěz: ${label.toLowerCase()} ${emoji}`,
     labels: {
       running: "Běh",
@@ -378,11 +382,12 @@ const cs: Dictionary = {
       photo: "Focení",
     },
     verdicts: ["Zapomeňte", "Slabé", "Ujde to", "Dobré", "Výborné"],
-    note: "Hodnocení kombinuje teplotu, vítr, oblačnost a šanci srážek. Pro zábavu — řiďte se vlastním úsudkem.",
+    note: "Hodnocení kombinuje teplotu, vítr, oblačnost a šanci na srážky. Pro zábavu — řiďte se vlastním úsudkem.",
   },
 
   dashboard: {
-    footnote: "Data z Open-Meteo · automatická aktualizace každých 10 minut · stiskněte",
+    footnote: "Data z Open-Meteo · automatická aktualizace každých 10 minut",
+    footnotePress: "stiskněte",
     footnoteKey: "pro hledání",
     moreHours: "Předpověď na 48 hodin",
     moreDays: "Tabulka po dnech",
@@ -503,7 +508,7 @@ const cs: Dictionary = {
       overview: (n: string) =>
         `Počasí ${n}: aktuální stav, předpověď po hodinách, výhled na 14 dní, kvalita ovzduší, východ a západ slunce.`,
       tomorrow: (n: string) =>
-        `Počasí ${n} zítra: teplota po hodinách, šance srážek, vítr a UV index, k tomu východ a západ slunce.`,
+        `Počasí ${n} zítra: teplota po hodinách, šance na srážky, vítr a UV index, k tomu východ a západ slunce.`,
       hourly: (n: string) =>
         `Hodinová předpověď počasí ${n}: teplota, pocitová teplota, srážky a vítr na příštích 48 hodin.`,
       "14-day": (n: string) =>
@@ -515,7 +520,7 @@ const cs: Dictionary = {
       climate: (n: string, p: ClimateProse) =>
         `Podnebí ${n}: průměrné teploty, srážky a slunce po měsících. Nejtepleji ${IN_MONTH[p.warmest]}, nejlepší doba pro návštěvu: ${list(p.best.map((m) => MONTHS[m]))}.`,
       month: (n: string, m: number, hi: number, lo: number, p: number) =>
-        `Jaké je počasí ${n} ${IN_MONTH[m]}? Průměrné maximum ${deg(hi)} °C, minimum ${deg(lo)} °C, srážky ${mm(p)}. A co si sbalit.`,
+        `Jaké je počasí ${n} ${IN_MONTH[m]}? Průměrné maximum ${deg(hi)}\u00a0°C, minimum ${deg(lo)}\u00a0°C, srážky ${mm(p)}. A co si sbalit.`,
     },
     h1: {
       overview: (n: string) => `Počasí ${n}`,
@@ -553,7 +558,7 @@ const cs: Dictionary = {
         parts.push(`Zítra: ${p.tomorrow.cond.toLowerCase()}, ${T(p.tomorrow.hi)} / ${T(p.tomorrow.lo)}.`);
       if (p.week)
         parts.push(
-          `Během příštích ${p.week.days} dní se maxima pohybují mezi ${deg(p.week.hiMin)} a ${deg(p.week.hiMax)} °C; ${p.week.wetDays === 0 ? "srážky se nečekají" : `srážky se čekají ${inDays(p.week.wetDays)}`}. Nejtepleji: ${p.week.warmestLabel.replace(/\.$/, "")}.`
+          `Během příštích ${p.week.days} dní se maxima pohybují mezi ${deg(p.week.hiMin)} a ${deg(p.week.hiMax)}\u00a0°C; ${p.week.wetDays === 0 ? "srážky se nečekají" : `srážky se čekají ${inDays(p.week.wetDays)}`}. Nejtepleji: ${p.week.warmestLabel.replace(/\.$/, "")}.`
         );
       return parts.join(" ");
     },
@@ -565,18 +570,18 @@ const cs: Dictionary = {
       `${n}: během příštích ${hours} hodin se teplota pohybuje mezi ${T(min)} a ${T(max)}. ` +
       (wetHours === 0
         ? "Žádná hodina nemá významnou šanci na srážky."
-        : `${wetHours} ${plural(wetHours, "hodina má", "hodiny mají", "hodin má")} pravděpodobnost srážek 40 % a více — jsou v tabulce zvýrazněné.`),
+        : `${wetHours} ${plural(wetHours, "hodina má", "hodiny mají", "hodin má")} pravděpodobnost srážek 40\u00a0% a více — jsou v tabulce zvýrazněné.`),
     range: (p: RangeProse) =>
       `${p.name} – výhled na ${days(p.days)}: denní maxima mezi ${T(p.hiMin)} a ${T(p.hiMax)}. ` +
       `Nejtepleji: ${p.warmestLabel} (${T(p.warmestHi)}), nejchladnější noc: ${p.coldestLabel} (${T(p.coldestLo)}). ` +
       (p.wetDays === 0
-        ? "Žádný den by neměl přinést 1 mm srážek a více. "
-        : `Srážky 1 mm a více se čekají ${inDays(p.wetDays)}, nejvíce: ${p.wettestLabel} (${mm(p.wettestPrecip)}). `) +
+        ? "Žádný den by neměl přinést 1\u00a0mm srážek a více. "
+        : `Srážky 1\u00a0mm a více se čekají ${inDays(p.wetDays)}, nejvíce: ${p.wettestLabel} (${mm(p.wettestPrecip)}). `) +
       (Math.abs(p.trend) < 2
         ? "Teploty zůstanou po celé období zhruba stejné."
         : p.trend > 0
-          ? `Ke konci období se oteplí zhruba o ${r(p.trend)} °C.`
-          : `Ke konci období se ochladí zhruba o ${r(-p.trend)} °C.`),
+          ? `Ke konci období se oteplí zhruba o ${r(p.trend)}\u00a0°C.`
+          : `Ke konci období se ochladí zhruba o ${r(-p.trend)}\u00a0°C.`),
     rangeNote:
       "Předpověď na více než 7 dní ukazuje hlavně trend; jednotlivé dny se ještě mohou změnit, proto se podívejte znovu blíž k datu.",
     air: (n: string, aqi: number, level: string, advice: string, us: number | null) =>
@@ -592,7 +597,7 @@ const cs: Dictionary = {
     polarNight: "Slunce dnes nevychází (polární noc).",
     climate: (p: ClimateProse) =>
       `${p.name}: nejtepleji je ${IN_MONTH[p.warmest]}, kdy průměrná maxima dosahují ${T(p.warmestHi)}, nejchladněji ${IN_MONTH[p.coldest]} s průměrnými minimy ${T(p.coldestLo)}. ` +
-      `Nejvíce srážek spadne ${IN_MONTH[p.wettest]} (${mm(p.wettestP)}), nejméně ${IN_MONTH[p.driest]} (${mm(p.driestP)}); za běžný rok spadne asi ${r(p.annualPrecip)} mm. ` +
+      `Nejvíce srážek spadne ${IN_MONTH[p.wettest]} (${mm(p.wettestP)}), nejméně ${IN_MONTH[p.driest]} (${mm(p.driestP)}); za běžný rok spadne asi ${r(p.annualPrecip)}\u00a0mm. ` +
       (p.sunniest !== null ? `Nejvíce slunce bývá ${IN_MONTH[p.sunniest]}. ` : "") +
       (p.frostMonths > 0
         ? `Průměrné noční teploty klesají pod nulu ${p.frostMonths} ${plural(p.frostMonths, "měsíc", "měsíce", "měsíců")} v roce. `
@@ -600,8 +605,8 @@ const cs: Dictionary = {
       `Nejpříjemnější počasí pro návštěvu: ${list(p.best.map((m) => MONTHS[m]))}.`,
     month: (p: MonthProse) =>
       (`${p.name} ${IN_MONTH[p.month]}: průměrná denní maxima ${T(p.hi)}, noční minima ${T(p.lo)}` +
-      `${Math.abs(p.hi - p.prevHi) >= 1 ? ` — o ${r(Math.abs(p.hi - p.prevHi))} °C ${p.hi > p.prevHi ? "tepleji" : "chladněji"} než ${IN_MONTH[p.prevMonth]}` : ""}. ` +
-      `Spadne asi ${mm(p.p)} srážek${p.pd === undefined ? "" : p.pd < 0.5 ? ", deštivé dny jsou vzácné" : `; dní se srážkami alespoň 1 mm bývá zhruba ${r(p.pd)}`}` +
+      `${Math.abs(p.hi - p.prevHi) >= 1 ? ` — o ${r(Math.abs(p.hi - p.prevHi))}\u00a0°C ${p.hi > p.prevHi ? "tepleji" : "chladněji"} než ${IN_MONTH[p.prevMonth]}` : ""}. ` +
+      `Spadne asi ${mm(p.p)} srážek${p.pd === undefined ? "" : p.pd < 0.5 ? ", deštivé dny jsou vzácné" : `; dní se srážkami alespoň 1\u00a0mm bývá zhruba ${r(p.pd)}`}` +
       `${p.sd !== undefined && p.sd >= 0.5 ? `; sněží asi ${days(r(p.sd))}` : ""}. ` +
       (p.polar === "night"
         ? "V polovině měsíce slunce vůbec nevychází (polární noc). "
@@ -651,7 +656,7 @@ const cs: Dictionary = {
       if (p.week)
         items.push([
           `${p.name}: jaká je předpověď na tento týden?`,
-          `Maxima během příštích ${p.week.days} dní mezi ${deg(p.week.hiMin)} a ${deg(p.week.hiMax)} °C. Nejtepleji: ${p.week.warmestLabel} (${T(p.week.warmestHi)}); ${p.week.wetDays === 0 ? "žádný den by neměl být deštivý" : `srážky mohou přijít ${inDays(p.week.wetDays)}`}.`,
+          `Maxima během příštích ${p.week.days} dní mezi ${deg(p.week.hiMin)} a ${deg(p.week.hiMax)}\u00a0°C. Nejtepleji: ${p.week.warmestLabel} (${T(p.week.warmestHi)}); ${p.week.wetDays === 0 ? "žádný den by neměl být deštivý" : `srážky mohou přijít ${inDays(p.week.wetDays)}`}.`,
         ]);
       if (p.sunrise && p.sunset)
         items.push([
@@ -671,8 +676,8 @@ const cs: Dictionary = {
       [
         `${p.name}: bude během příštích ${p.days} dní pršet?`,
         p.wetDays === 0
-          ? "Žádný den by neměl přinést 1 mm srážek a více."
-          : `Srážky 1 mm a více se čekají ${inDays(p.wetDays)}, nejvíce: ${p.wettestLabel} (${mm(p.wettestPrecip)}).`,
+          ? "Žádný den by neměl přinést 1\u00a0mm srážek a více."
+          : `Srážky 1\u00a0mm a více se čekají ${inDays(p.wetDays)}, nejvíce: ${p.wettestLabel} (${mm(p.wettestPrecip)}).`,
       ],
       [`${p.name}: který den bude nejtepleji?`, `Nejtepleji: ${p.warmestLabel}, maximum ${T(p.warmestHi)}.`],
       [`${p.name}: jak chladné budou noci?`, `Nejchladnější noc: ${p.coldestLabel}, minimum ${T(p.coldestLo)}.`],
@@ -737,7 +742,7 @@ const cs: Dictionary = {
     sunHours: "Slunce",
     snowDays: "Dny se sněhem",
     perDay: "h/den",
-    wetHint: "pravděpodobnost srážek ≥ 40 %",
+    wetHint: "pravděpodobnost srážek ≥ 40\u00a0%",
   },
 
   views: {
@@ -772,6 +777,7 @@ const cs: Dictionary = {
     recordLow: "Rekordní minimum",
     climateSource: (source: string, period: string) => `Klimatické normály za období ${period}, zdroj: ${source}.`,
     climatePart: { temperature: "teploty", precipitation: "srážky" },
+    climateLicense: (license: string) => (license === "Public domain" ? "volné dílo" : license),
     compareYear: "Ve srovnání se zbytkem roku",
     rank: (rank: number) =>
       rank === 1 ? "nejteplejší měsíc roku" : rank === 12 ? "nejchladnější měsíc roku" : `${rank}. nejteplejší měsíc roku`,
@@ -794,7 +800,7 @@ const cs: Dictionary = {
     copied: "Zkopírováno!",
     notes: [
       "Widget se automaticky aktualizuje každou hodinu.",
-      "Má šířku 100 % a výšku 260 px — šířku upravte podle svého webu.",
+      "Má šířku 100\u00a0% a výšku 260 px — šířku upravte podle svého webu.",
       "Ponechte prosím viditelný odkaz na WeatherNow; díky němu může widget zůstat zdarma.",
     ],
     credit: "Předpověď:",

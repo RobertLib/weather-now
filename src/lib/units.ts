@@ -1,3 +1,6 @@
+import type { Locale } from "@/i18n/config";
+import { formatNumber } from "@/lib/format";
+
 export type UnitSystem = "metric" | "imperial";
 
 export function convertTemp(celsius: number, units: UnitSystem): number {
@@ -57,9 +60,30 @@ export function pressureUnit(units: UnitSystem): string {
   return units === "metric" ? "hPa" : "inHg";
 }
 
-export function formatPressure(hPa: number, units: UnitSystem): string {
-  const value = convertPressure(hPa, units);
-  return units === "metric" ? String(Math.round(value)) : value.toFixed(2);
+export function formatPressure(hPa: number, units: UnitSystem, locale: Locale = "en"): string {
+  return formatNumber(convertPressure(hPa, units), locale, units === "metric" ? 0 : 2);
+}
+
+export function convertPrecip(mm: number, units: UnitSystem): number {
+  return units === "metric" ? mm : mm / 25.4;
+}
+
+export function precipUnit(units: UnitSystem): string {
+  return units === "metric" ? "mm" : "in";
+}
+
+/**
+ * Rain or snow water without its unit: `2.5` / `0.10` (in) for an hour or a
+ * day, `52` / `2.0` (in) for a monthly `total`. Inches need one decimal more.
+ */
+export function formatPrecipValue(mm: number, units: UnitSystem, locale: Locale, total = false): string {
+  const digits = (total ? 0 : 1) + (units === "metric" ? 0 : 1);
+  return formatNumber(convertPrecip(mm, units), locale, digits);
+}
+
+/** As `formatPrecipValue`, with the unit: `2.5 mm` / `0.10 in`. */
+export function formatPrecip(mm: number, units: UnitSystem, locale: Locale, total = false): string {
+  return `${formatPrecipValue(mm, units, locale, total)}\u00a0${precipUnit(units)}`;
 }
 
 /** 0-15 index into a 16-point compass rose (N, NNE, NE, …). */

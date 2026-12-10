@@ -3,7 +3,8 @@
  * without overshooting much between readings.
  */
 export function smoothPath(pts: Array<[number, number]>, tension = 0.18): string {
-  if (pts.length < 2) return "";
+  if (pts.length === 0) return "";
+  // One point is still a valid path start, so callers can append "L …" to it.
   let d = `M ${pts[0][0]} ${pts[0][1]}`;
   for (let i = 0; i < pts.length - 1; i++) {
     const p0 = pts[i - 1] ?? pts[i];

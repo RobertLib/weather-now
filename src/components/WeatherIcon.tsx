@@ -161,13 +161,15 @@ function Sun({ cx, cy, r, animated, compact = false }: { cx: number; cy: number;
       >
         {Array.from({ length: 8 }, (_, i) => {
           const a = (i * Math.PI) / 4;
+          // Rounded: trig results can differ in the last digits between the
+          // server's and the browser's engine, and the markup must match.
           return (
             <line
               key={i}
-              x1={cx + Math.cos(a) * inner}
-              y1={cy + Math.sin(a) * inner}
-              x2={cx + Math.cos(a) * outer}
-              y2={cy + Math.sin(a) * outer}
+              x1={round2(cx + Math.cos(a) * inner)}
+              y1={round2(cy + Math.sin(a) * inner)}
+              x2={round2(cx + Math.cos(a) * outer)}
+              y2={round2(cy + Math.sin(a) * outer)}
             />
           );
         })}
@@ -269,4 +271,8 @@ function Flake({ x, y, animated, delay }: { x: number; y: number; animated: bool
       </g>
     </g>
   );
+}
+
+function round2(value: number): number {
+  return Math.round(value * 100) / 100;
 }

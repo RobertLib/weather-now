@@ -63,4 +63,18 @@ describe("buildInsights", () => {
     expect(text).toContain("About 18° between");
     expect(text).not.toContain("km/h");
   });
+
+  it("warns about ice by the air temperature, not the wind-chilled one", () => {
+    const fmt = {
+      hour: () => "noon",
+      temp: (c: number) => formatTemp(c, "metric"),
+      tempDelta: (c: number) => formatTempDelta(c, "metric"),
+      speed: (ms: number) => formatSpeed(ms, "metric"),
+    };
+    const ids = (temp: number, feelsLike: number) =>
+      buildInsights(en, { ...current, temp, feelsLike, humidity: 85 }, hourly, undefined, "UTC", fmt).map((i) => i.id);
+    // A windy +5 °C day "feels like" 0 °C but doesn't freeze.
+    expect(ids(5, 0)).not.toContain("ice");
+    expect(ids(0.5, -4)).toContain("ice");
+  });
 });

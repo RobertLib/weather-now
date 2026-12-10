@@ -104,8 +104,8 @@ describe("climate month prose", () => {
   });
 
   it("writes negative temperatures with a minus sign and leaves no trailing space", () => {
-    expect(cs.prose.month(month)).toContain("\u22124 °C");
-    expect(en.prose.month(month)).toContain("\u22124 °C (25 °F)");
+    expect(cs.prose.month(month)).toContain("\u22124\u00a0°C");
+    expect(en.prose.month(month)).toContain("\u22124\u00a0°C (25\u00a0°F)");
     expect(cs.prose.month(month)).toBe(cs.prose.month(month).trim());
   });
 });

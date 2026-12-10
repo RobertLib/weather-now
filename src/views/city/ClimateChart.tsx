@@ -1,6 +1,6 @@
 import { MonthNormals } from "@/lib/climate";
 import { tempColor } from "@/lib/palette";
-import { Temp } from "@/components/Units";
+import { Precip, Temp } from "@/components/Units";
 
 const W = 800;
 const H = 330;
@@ -80,7 +80,7 @@ export default function ClimateChart({
               opacity="0.35"
             />
             <text x={x(i)} y={base - barH(m.p) - 6} textAnchor="middle" className="fill-rain text-[11px] font-medium">
-              {Math.round(m.p)}
+              <Precip mm={m.p} total bare />
             </text>
           </g>
         ))}

@@ -15,7 +15,7 @@ import "@/app/globals.css";
 export default function SiteShell({ locale, children }: { locale: Locale; children: React.ReactNode }) {
   const t = getDictionary(locale);
   return (
-    <html lang={locale} suppressHydrationWarning>
+    <html lang={locale} className={inter.variable} suppressHydrationWarning>
       {/* This renders inside root layouts, where a plain <head> is correct;
           the rule targets the Pages Router and only fires because this file
           lives outside app/. */}
@@ -24,7 +24,7 @@ export default function SiteShell({ locale, children }: { locale: Locale; childr
         {/* Applies the saved theme before first paint to avoid a flash. */}
         <script dangerouslySetInnerHTML={{ __html: themeBootstrapScript }} />
       </head>
-      <body className={`${inter.variable} antialiased`}>
+      <body className="antialiased">
         <WeatherIconDefs />
         <I18nProvider locale={locale}>
           <JsonLd data={websiteSchema(t.meta.siteName, t.meta.description, locale)} />

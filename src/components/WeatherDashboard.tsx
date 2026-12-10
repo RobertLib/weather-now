@@ -282,6 +282,7 @@ export default function WeatherDashboard({
               current={forecast.current}
               tz={forecast.timezone}
               today={today}
+              tomorrow={days[1]}
               theme={theme}
               units={units}
               isFavorite={isFavorite}
@@ -351,11 +352,15 @@ export default function WeatherDashboard({
             </div>
 
             <p className="px-1 text-center text-xs text-ink-3">
-              {t.dashboard.footnote}{" "}
-              <kbd className="rounded-md border border-line bg-surface px-1.5 py-0.5 font-sans text-[11px] font-medium text-ink-2">
-                /
-              </kbd>{" "}
-              {t.dashboard.footnoteKey}
+              {t.dashboard.footnote}
+              <span className="pointer-coarse:hidden">
+                {" · "}
+                {t.dashboard.footnotePress}{" "}
+                <kbd className="rounded-md border border-line bg-surface px-1.5 py-0.5 font-sans text-[11px] font-medium text-ink-2">
+                  /
+                </kbd>{" "}
+                {t.dashboard.footnoteKey}
+              </span>
             </p>
           </>
         )}

@@ -4,7 +4,8 @@ import { Heart, MapPin, Navigation2, RefreshCw, Share2 } from "lucide-react";
 import { CurrentConditions, DailyPoint } from "@/types/weather";
 import { SkyTheme } from "@/lib/conditions";
 import { UnitSystem, compassIndex, convertSpeed, convertTemp, formatTemp, signed, speedUnit } from "@/lib/units";
-import { formatDate, formatTime } from "@/lib/datetime";
+import { formatDate, formatDuration, formatTime } from "@/lib/datetime";
+import { formatChance, formatPercent } from "@/lib/format";
 import { useI18n } from "@/i18n/client";
 import { describe } from "@/i18n";
 import WeatherIcon from "./WeatherIcon";
@@ -16,6 +17,8 @@ interface CurrentWeatherCardProps {
   current: CurrentConditions;
   tz: string;
   today?: DailyPoint;
+  /** For the next sunrise once today's sun has set. */
+  tomorrow?: DailyPoint;
   theme: SkyTheme;
   units: UnitSystem;
   isFavorite: boolean;
@@ -35,6 +38,7 @@ export default function CurrentWeatherCard({
   current,
   tz,
   today,
+  tomorrow,
   theme,
   units,
   isFavorite,
@@ -51,13 +55,17 @@ export default function CurrentWeatherCard({
   const condition = describe(t, current.code);
   const temp = signed(Math.round(convertTemp(current.temp, units)));
 
-  // The next sun event: sunrise before dawn, sunset during the day.
-  const sunEvent =
-    today?.sunrise != null && today.sunset != null
-      ? current.time < today.sunrise
-        ? { label: t.common.sunrise, time: today.sunrise }
-        : { label: t.common.sunset, time: today.sunset }
-      : null;
+  // The place's wall clock: the live minute once hydrated, the observation
+  // time in server-rendered HTML (where there is no meaningful clock).
+  const clock = now ? Math.floor(now / 1000) : current.time;
+
+  // The next sun event: today's sunrise, then today's sunset, then tomorrow's
+  // sunrise. During polar day or night there is none; show the day length.
+  const sunEvent = [
+    { label: t.common.sunrise, time: today?.sunrise },
+    { label: t.common.sunset, time: today?.sunset },
+    { label: t.common.sunrise, time: tomorrow?.sunrise },
+  ].find((event): event is { label: string; time: number } => event.time != null && event.time > clock);
 
   return (
     <section
@@ -78,19 +86,21 @@ export default function CurrentWeatherCard({
               {countryName && <span className="hidden sm:inline">{countryName} · </span>}
               {/* Only the first letter: CSS `capitalize` would also raise the
                   Czech month ("10. Prosince"). */}
-              <span>{upperFirst(formatDate(current.time, tz, locale))}</span>
+              <span>{upperFirst(formatDate(clock, tz, locale))}</span>
               {" · "}
               <span className="whitespace-nowrap">
-                <span className="tabular">{formatTime(current.time, tz, locale)}</span> {t.common.localTime}
+                <span className="tabular">{formatTime(clock, tz, locale)}</span> {t.common.localTime}
               </span>
             </p>
           </div>
 
           <div className="flex shrink-0 items-center gap-1.5">
+            {/* The label already says what a press does, so no aria-pressed
+                (a screen reader would hear "Remove…, pressed"). */}
             <HeroButton
               label={isFavorite ? t.favorites.unsave : t.favorites.save}
               onClick={onToggleFavorite}
-              pressed={isFavorite}
+              active={isFavorite}
             >
               <Heart className={`h-4 w-4 ${isFavorite ? "fill-rose-500 text-rose-500" : ""}`} aria-hidden="true" />
             </HeroButton>
@@ -149,12 +159,16 @@ export default function CurrentWeatherCard({
               <span className="text-white/70">{t.highlights.compass[compassIndex(current.windDir)]}</span>
             </span>
           </HeroStat>
-          <HeroStat label={t.common.humidity}>{current.humidity}%</HeroStat>
+          <HeroStat label={t.common.humidity}>{formatPercent(current.humidity, locale)}</HeroStat>
           <HeroStat label={t.common.rainChance}>
-            {today?.pop == null ? "—" : `${Math.round(today.pop * 100)}%`}
+            {today?.pop == null ? "—" : formatChance(today.pop, locale)}
           </HeroStat>
           <HeroStat label={sunEvent?.label ?? t.common.daylight}>
-            {sunEvent ? formatTime(sunEvent.time, tz, locale) : "—"}
+            {sunEvent
+              ? formatTime(sunEvent.time, tz, locale)
+              : today
+                ? formatDuration(today.daylight / 60)
+                : "—"}
           </HeroStat>
         </dl>
 
@@ -180,22 +194,23 @@ function HeroButton({
   children,
   label,
   onClick,
-  pressed,
+  active,
 }: {
   children: React.ReactNode;
   label: string;
   onClick: () => void;
-  pressed?: boolean;
+  active?: boolean;
 }) {
+  // A dark wash, not a white one: the buttons sit in the corner where the sky
+  // is lightest (the glow), and white icons need 3:1 against it.
   return (
     <button
       type="button"
       onClick={onClick}
       aria-label={label}
       title={label}
-      aria-pressed={pressed}
-      className={`grid h-9 w-9 place-items-center rounded-full ring-1 sm:h-10 sm:w-10 transition-all ring-inset focus-visible:outline-white active:scale-95 ${
-        pressed ? "bg-white text-ink ring-white" : "bg-white/12 text-white ring-white/25 hover:bg-white/22"
+      className={`grid h-9 w-9 place-items-center rounded-full ring-1 backdrop-blur-md sm:h-10 sm:w-10 transition-all ring-inset focus-visible:outline-white active:scale-95 ${
+        active ? "bg-white text-ink ring-white" : "bg-black/35 text-white ring-white/25 hover:bg-black/45"
       }`}
     >
       {children}

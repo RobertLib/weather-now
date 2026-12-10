@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { daylightInfo, localNoonUtc, solstice, sunTimes } from "@/lib/astro";
+import { daylightInfo, localNoonUtc, moonPhase, solstice, sunTimes } from "@/lib/astro";
 
 const at = (iso: string) => Date.parse(iso) / 1000;
 
@@ -69,5 +69,21 @@ describe("daylightInfo", () => {
       nextEvent: null,
       lengthMinutes: 1440,
     });
+  });
+});
+
+describe("moonPhase", () => {
+  // The full moon of 2026-12-24 01:28 UTC.
+  const full = Date.UTC(2026, 11, 24, 1, 28) / 1000;
+
+  it("counts the hours just after a full moon as tonight's full moon", () => {
+    const after = moonPhase(full + 6 * 3600);
+    expect(after.illumination).toBeGreaterThan(0.99);
+    expect(after.daysToFull).toBe(0);
+  });
+
+  it("counts down to the next full moon once that night is over", () => {
+    expect(moonPhase(full + 2 * 86400).daysToFull).toBe(28);
+    expect(moonPhase(full - 3 * 86400).daysToFull).toBe(3);
   });
 });

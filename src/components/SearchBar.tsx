@@ -375,10 +375,12 @@ export default function SearchBar({
             <button
               type="button"
               onClick={onCancel}
-              className="shrink-0 rounded-md border border-line px-1.5 py-0.5 text-[11px] font-medium text-ink-3 transition-colors hover:text-ink"
+              className="grid shrink-0 place-items-center rounded-md text-[11px] font-medium text-ink-3 transition-colors hover:text-ink pointer-fine:border pointer-fine:border-line pointer-fine:px-1.5 pointer-fine:py-0.5 pointer-coarse:h-9 pointer-coarse:w-9 pointer-coarse:rounded-full"
               aria-label={t.search.close}
             >
-              Esc
+              {/* A keyboard hint where there is a keyboard, a plain close icon on touch screens. */}
+              <span className="pointer-coarse:hidden">Esc</span>
+              <X className="hidden h-5 w-5 pointer-coarse:block" aria-hidden="true" />
             </button>
           )}
         </form>

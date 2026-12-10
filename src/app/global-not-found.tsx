@@ -7,7 +7,7 @@ import NotFoundView from "@/views/NotFoundView";
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: `${getDictionary("en").errors.notFoundTitle} | WeatherNow`,
-  robots: { index: false },
+  // No `robots` here: Next already adds `noindex` to every 404 response.
 };
 
 /** Unmatched URLs outside both language trees. */

@@ -10,12 +10,13 @@ const r = (n: number) => Math.round(n);
 const f = (c: number) => Math.round((c * 9) / 5 + 32);
 /** A rounded temperature with a real minus sign. */
 const deg = (c: number) => signed(Math.round(c));
-const T = (c: number) => `${deg(c)} °C (${signed(f(c))} °F)`;
+/** Units follow their number after a no-break space, so a line never starts with "°C". */
+const T = (c: number) => `${deg(c)}\u00a0°C (${signed(f(c))}\u00a0°F)`;
 /** For use inside parentheses, where nested brackets would read badly. */
-const T2 = (c: number) => `${deg(c)} °C / ${signed(f(c))} °F`;
+const T2 = (c: number) => `${deg(c)}\u00a0°C / ${signed(f(c))}\u00a0°F`;
 const pct = (p: number) => `${r(p * 100)}%`;
-const mm = (v: number) => `${v < 10 ? v.toFixed(1) : r(v)} mm`;
-const kmh = (ms: number) => `${r(ms * 3.6)} km/h`;
+const mm = (v: number) => `${v < 10 ? v.toFixed(1) : r(v)}\u00a0mm`;
+const kmh = (ms: number) => `${r(ms * 3.6)}\u00a0km/h`;
 const days = (n: number) => `${n} ${n === 1 ? "day" : "days"}`;
 const sunSentence = (sun: SunLine) =>
   "rise" in sun
@@ -423,7 +424,9 @@ const en = {
   },
 
   dashboard: {
-    footnote: "Data from Open-Meteo · refreshes automatically every 10 minutes · press",
+    footnote: "Data from Open-Meteo · refreshes automatically every 10 minutes",
+    /** Followed by the "/" key; hidden on touch screens, which have no keyboard. */
+    footnotePress: "press",
     footnoteKey: "to search",
     moreHours: "48-hour forecast",
     moreDays: "Day-by-day table",
@@ -561,7 +564,7 @@ const en = {
       climate: (n: string, p: ClimateProse) =>
         `Climate of ${n}: average temperatures, rainfall and sunshine by month. Warmest month ${MONTHS[p.warmest]}, best time to visit ${list(p.best.map((m) => MONTHS[m]))}.`,
       month: (n: string, m: number, hi: number, lo: number, p: number) =>
-        `What's the weather like in ${n} in ${MONTHS[m]}? Average high ${deg(hi)} °C, low ${deg(lo)} °C, ${mm(p)} of precipitation. Plus what to pack.`,
+        `What's the weather like in ${n} in ${MONTHS[m]}? Average high ${deg(hi)}\u00a0°C, low ${deg(lo)}\u00a0°C, ${mm(p)} of precipitation. Plus what to pack.`,
     },
     h1: {
       overview: (n: string) => `${n} weather`,
@@ -601,7 +604,7 @@ const en = {
         );
       if (p.week)
         parts.push(
-          `Over the next ${p.week.days} days highs range from ${deg(p.week.hiMin)} to ${deg(p.week.hiMax)} °C, with ${p.week.wetDays === 0 ? "no wet days" : days(p.week.wetDays) + " of rain or snow"} expected; ${p.week.warmestLabel} looks warmest.`
+          `Over the next ${p.week.days} days highs range from ${deg(p.week.hiMin)} to ${deg(p.week.hiMax)}\u00a0°C, with ${p.week.wetDays === 0 ? "no wet days" : days(p.week.wetDays) + " of rain or snow"} expected; ${p.week.warmestLabel} looks warmest.`
         );
       return parts.join(" ");
     },
@@ -618,13 +621,13 @@ const en = {
       `The ${p.days}-day outlook for ${p.name} has daytime highs between ${T(p.hiMin)} and ${T(p.hiMax)}. ` +
       `The warmest day looks to be ${p.warmestLabel} (${T2(p.warmestHi)}), the coldest night ${p.coldestLabel} (${T2(p.coldestLo)}). ` +
       (p.wetDays === 0
-        ? "No day is expected to bring 1 mm or more of precipitation. "
-        : `${days(p.wetDays)} should bring 1 mm or more of precipitation, most of it on ${p.wettestLabel} (${mm(p.wettestPrecip)}). `) +
+        ? "No day is expected to bring 1\u00a0mm or more of precipitation. "
+        : `${days(p.wetDays)} should bring 1\u00a0mm or more of precipitation, most of it on ${p.wettestLabel} (${mm(p.wettestPrecip)}). `) +
       (Math.abs(p.trend) < 2
         ? "Temperatures stay fairly steady through the period."
         : p.trend > 0
-          ? `It turns warmer later on, by about ${r(p.trend)} °C.`
-          : `It turns cooler later on, by about ${r(-p.trend)} °C.`),
+          ? `It turns warmer later on, by about ${r(p.trend)}\u00a0°C.`
+          : `It turns cooler later on, by about ${r(-p.trend)}\u00a0°C.`),
     rangeNote:
       "Forecasts beyond 7 days show the general trend; individual days can still change, so check back closer to the date.",
     air: (n: string, aqi: number, level: string, advice: string, us: number | null) =>
@@ -640,14 +643,14 @@ const en = {
     polarNight: "The sun doesn't rise today (polar night).",
     climate: (p: ClimateProse) =>
       `${p.name} is warmest in ${MONTHS[p.warmest]}, when highs average ${T(p.warmestHi)}, and coldest in ${MONTHS[p.coldest]}, with average lows of ${T(p.coldestLo)}. ` +
-      `${MONTHS[p.wettest]} is the wettest month (${mm(p.wettestP)}) and ${MONTHS[p.driest]} the driest (${mm(p.driestP)}); about ${r(p.annualPrecip)} mm falls in a typical year. ` +
+      `${MONTHS[p.wettest]} is the wettest month (${mm(p.wettestP)}) and ${MONTHS[p.driest]} the driest (${mm(p.driestP)}); about ${r(p.annualPrecip)}\u00a0mm falls in a typical year. ` +
       (p.sunniest !== null ? `${MONTHS[p.sunniest]} gets the most sunshine. ` : "") +
       (p.frostMonths > 0 ? `Nights drop below freezing on average in ${p.frostMonths} ${p.frostMonths === 1 ? "month" : "months"} of the year. ` : "Average lows stay above freezing all year. ") +
       `For comfortable weather, the best time to visit is ${list(p.best.map((m) => MONTHS[m]))}.`,
     month: (p: MonthProse) =>
       (`In ${MONTHS[p.month]}, ${p.name} typically sees daytime highs of ${T(p.hi)} and night-time lows of ${T(p.lo)}` +
-      `${Math.abs(p.hi - p.prevHi) >= 1 ? ` — ${p.hi > p.prevHi ? "warmer" : "cooler"} than ${MONTHS[p.prevMonth]} by about ${r(Math.abs(p.hi - p.prevHi))} °C` : ""}. ` +
-      `Expect around ${mm(p.p)} of precipitation${p.pd === undefined ? "" : p.pd < 0.5 ? ", and rainy days are rare" : ` spread over roughly ${days(r(p.pd))} with at least 1 mm`}` +
+      `${Math.abs(p.hi - p.prevHi) >= 1 ? ` — ${p.hi > p.prevHi ? "warmer" : "cooler"} than ${MONTHS[p.prevMonth]} by about ${r(Math.abs(p.hi - p.prevHi))}\u00a0°C` : ""}. ` +
+      `Expect around ${mm(p.p)} of precipitation${p.pd === undefined ? "" : p.pd < 0.5 ? ", and rainy days are rare" : ` spread over roughly ${days(r(p.pd))} with at least 1\u00a0mm`}` +
       `${p.sd !== undefined && p.sd >= 0.5 ? `, and snow falls on about ${days(r(p.sd))}` : ""}. ` +
       (p.polar === "night"
         ? "By mid-month the sun doesn't rise at all (polar night). "
@@ -696,7 +699,7 @@ const en = {
       if (p.week)
         items.push([
           `What's the weather forecast for ${p.name} this week?`,
-          `Highs range from ${deg(p.week.hiMin)} to ${deg(p.week.hiMax)} °C over the next ${p.week.days} days. The warmest looks to be ${p.week.warmestLabel} at ${T(p.week.warmestHi)}, and ${p.week.wetDays === 0 ? "no day is expected to be wet" : `${days(p.week.wetDays)} may bring rain or snow`}.`,
+          `Highs range from ${deg(p.week.hiMin)} to ${deg(p.week.hiMax)}\u00a0°C over the next ${p.week.days} days. The warmest looks to be ${p.week.warmestLabel} at ${T(p.week.warmestHi)}, and ${p.week.wetDays === 0 ? "no day is expected to be wet" : `${days(p.week.wetDays)} may bring rain or snow`}.`,
         ]);
       if (p.sunrise && p.sunset)
         items.push([
@@ -717,8 +720,8 @@ const en = {
         [
           `Will it rain in ${p.name} in the next ${p.days} days?`,
           p.wetDays === 0
-            ? `No day in the next ${p.days} is expected to bring 1 mm or more of precipitation.`
-            : `${days(p.wetDays)} should bring 1 mm or more of precipitation; the wettest looks to be ${p.wettestLabel}, with about ${mm(p.wettestPrecip)}.`,
+            ? `No day in the next ${p.days} is expected to bring 1\u00a0mm or more of precipitation.`
+            : `${days(p.wetDays)} should bring 1\u00a0mm or more of precipitation; the wettest looks to be ${p.wettestLabel}, with about ${mm(p.wettestPrecip)}.`,
         ],
         [`Which day will be the warmest in ${p.name}?`, `${p.warmestLabel} looks warmest, with a high of ${T(p.warmestHi)}.`],
         [`How cold will the nights get in ${p.name}?`, `The coldest night looks to be ${p.coldestLabel}, with a low of ${T(p.coldestLo)}.`],
@@ -821,6 +824,8 @@ const en = {
     recordLow: "Record low",
     climateSource: (source: string, period: string) => `Climate normals for ${period} from ${source}.`,
     climatePart: { temperature: "temperatures", precipitation: "precipitation" },
+    /** A data licence as named in `climate.ts` (CC licences are names, not words). */
+    climateLicense: (license: string) => license,
     compareYear: "Compared with the rest of the year",
     rank: (rank: number) =>
       rank === 1 ? "the warmest month of the year" : rank === 12 ? "the coldest month of the year" : `the ${ordinal(rank)} warmest month of the year`,

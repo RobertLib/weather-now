@@ -121,49 +121,50 @@ export default function Navigation() {
       {menuOpen && (
         <div aria-hidden="true" className="absolute inset-x-0 top-full h-dvh bg-ink/25 lg:hidden dark:bg-black/55" />
       )}
-      {menuOpen && (
-        <div
-          ref={panelRef}
-          id="site-menu"
-          className="animate-pop absolute inset-x-0 top-full border-b border-line bg-raised px-4 pt-2 pb-5 elev-2 sm:px-6 lg:hidden"
-        >
-          <div className="mx-auto max-w-6xl">
-            <nav aria-label={t.nav.main} className="md:hidden">
-              <ul className="divide-y divide-line">
-                {links.map(({ href, label, exact }) => (
-                  <li key={href}>
-                    <Link
-                      href={href}
-                      onClick={() => setOpenOn(null)}
-                      aria-current={isActive(href, exact) ? "page" : undefined}
-                      className={`flex py-3 text-[15px] font-medium ${isActive(href, exact) ? "text-accent" : "text-ink"}`}
-                    >
-                      {label}
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </nav>
-            <div className="mt-2 grid gap-3 border-line pt-3 max-md:border-t md:mt-1 md:flex md:items-center md:justify-end md:gap-4 md:pt-2">
-              <Row label={t.common.units}>
-                <UnitToggle />
-              </Row>
-              <Row label={t.common.theme}>
-                <ThemeToggle />
-              </Row>
-              <Row label={t.nav.language}>
-                <LanguageLink
-                  to={other}
-                  className="inline-flex h-8 items-center gap-1.5 rounded-full bg-subtle px-3 text-sm font-medium text-ink ring-1 ring-line ring-inset"
-                >
-                  <Globe className="h-3.5 w-3.5" aria-hidden="true" />
-                  {t.nav.switchTo}
-                </LanguageLink>
-              </Row>
-            </div>
+      {/* Kept in the DOM (hidden while closed) so the button's aria-controls
+          always points at it. */}
+      <div
+        ref={panelRef}
+        id="site-menu"
+        hidden={!menuOpen}
+        className="animate-pop absolute inset-x-0 top-full border-b border-line bg-raised px-4 pt-2 pb-5 elev-2 sm:px-6 lg:hidden"
+      >
+        <div className="mx-auto max-w-6xl">
+          <nav aria-label={t.nav.main} className="md:hidden">
+            <ul className="divide-y divide-line">
+              {links.map(({ href, label, exact }) => (
+                <li key={href}>
+                  <Link
+                    href={href}
+                    onClick={() => setOpenOn(null)}
+                    aria-current={isActive(href, exact) ? "page" : undefined}
+                    className={`flex py-3 text-[15px] font-medium ${isActive(href, exact) ? "text-accent" : "text-ink"}`}
+                  >
+                    {label}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </nav>
+          <div className="mt-2 grid gap-3 border-line pt-3 max-md:border-t md:mt-1 md:flex md:items-center md:justify-end md:gap-4 md:pt-2">
+            <Row label={t.common.units}>
+              <UnitToggle />
+            </Row>
+            <Row label={t.common.theme}>
+              <ThemeToggle />
+            </Row>
+            <Row label={t.nav.language}>
+              <LanguageLink
+                to={other}
+                className="inline-flex h-8 items-center gap-1.5 rounded-full bg-subtle px-3 text-sm font-medium text-ink ring-1 ring-line ring-inset"
+              >
+                <Globe className="h-3.5 w-3.5" aria-hidden="true" />
+                {t.nav.switchTo}
+              </LanguageLink>
+            </Row>
           </div>
         </div>
-      )}
+      </div>
     </header>
   );
 }

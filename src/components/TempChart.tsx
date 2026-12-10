@@ -5,6 +5,7 @@ import { HourlyPoint } from "@/types/weather";
 import { UnitSystem, convertTemp, formatTemp, signed } from "@/lib/units";
 import { tempColor, tempStops } from "@/lib/palette";
 import { smoothPath } from "@/lib/chart";
+import { formatChance } from "@/lib/format";
 import { dayKey, formatHour, formatWeekday } from "@/lib/datetime";
 import { useI18n } from "@/i18n/client";
 
@@ -70,7 +71,12 @@ export default function TempChart({ items, tz, units, step: every = 2 }: TempCha
             formatTemp(Math.max(...points.map((p) => p.temp)), units),
             points.length * every
           )}
-          onPointerLeave={() => setActive(null)}
+          // A finger "leaves" as soon as it lifts, which would hide the readout
+          // right after a tap; on touch screens a tap picks a column and the
+          // readout stays until the next tap.
+          onPointerLeave={(event) => {
+            if (event.pointerType !== "touch") setActive(null);
+          }}
         >
           <defs>
             <linearGradient id={`${uid}-line`} gradientUnits="userSpaceOnUse" x1="0" y1={PAD.top} x2="0" y2={plotBottom}>
@@ -165,7 +171,7 @@ export default function TempChart({ items, tz, units, step: every = 2 }: TempCha
                 textAnchor="middle"
                 className={`text-[11px] font-semibold ${p.pop !== null && p.pop >= 0.15 ? "fill-rain" : "fill-transparent"}`}
               >
-                {p.pop === null ? "" : `${Math.round(p.pop * 100)}%`}
+                {p.pop === null ? "" : formatChance(p.pop, locale)}
               </text>
               <rect
                 x={x(i) - colW / 2}
@@ -174,6 +180,7 @@ export default function TempChart({ items, tz, units, step: every = 2 }: TempCha
                 height={H}
                 fill="transparent"
                 onPointerEnter={() => setActive(i)}
+                onPointerDown={() => setActive(i)}
                 style={{ cursor: "crosshair" }}
               />
             </g>

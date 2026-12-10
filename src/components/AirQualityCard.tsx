@@ -4,6 +4,7 @@ import { Flower2, Leaf } from "lucide-react";
 import { AirQuality, PollenType } from "@/types/weather";
 import { AQI_COLORS, POLLEN_COLORS, UNRATED_COLOR, aqiLevel, pollenLevel, pollutantReadings } from "@/lib/air";
 import { badgeStyle } from "@/lib/contrast";
+import { formatNumber } from "@/lib/format";
 import { useI18n } from "@/i18n/client";
 import { ScaleBar } from "./Gauges";
 import Card from "./Card";
@@ -13,11 +14,15 @@ interface AirQualityCardProps {
   delay?: number;
 }
 
-/** The European AQI bands (0–20, 20–40 … 100+) as one track. */
-const AQI_TRACK = `linear-gradient(90deg, ${AQI_COLORS.map((c, i) => `${c} ${(i / (AQI_COLORS.length - 1)) * 100}%`).join(", ")})`;
+/**
+ * The European AQI bands (0–20, 20–40 … 100+) as one track on a 0–100 scale,
+ * each colour at the middle of its band so the marker sits on its own level's
+ * colour; "extremely poor" (100+) is the far end.
+ */
+const AQI_TRACK = `linear-gradient(90deg, ${AQI_COLORS.map((c, i) => `${c} ${Math.min(100, i * 20 + 10)}%`).join(", ")})`;
 
 export default function AirQualityCard({ air, delay }: AirQualityCardProps) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   if (air.europeanAqi === null) return null;
 
   const index = air.europeanAqi;
@@ -61,19 +66,21 @@ export default function AirQualityCard({ air, delay }: AirQualityCardProps) {
       {readings.length > 0 && (
         <dl className="mt-6 grid grid-cols-2 gap-x-6 gap-y-3.5">
           {readings.map((reading) => (
-            <div key={reading.key}>
-              <div className="flex items-baseline justify-between gap-2">
-                <dt className="text-[13px] text-ink-2">{reading.label}</dt>
-                <dd className="tabular text-[13px] font-semibold text-ink">
-                  {reading.value < 10 ? reading.value.toFixed(1) : Math.round(reading.value)}
-                  <span className="ml-1 text-[11px] font-normal text-ink-3">µg/m³</span>
-                </dd>
-              </div>
-              <ScaleBar
-                ratio={reading.ratio}
-                color={reading.level === null ? UNRATED_COLOR : AQI_COLORS[reading.level]}
-                className="mt-1.5 h-1!"
-              />
+            // A <div> inside <dl> may only hold <dt>/<dd>, so the bar gets a
+            // (hidden) <dd> of its own on the second grid row.
+            <div key={reading.key} className="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-2">
+              <dt className="text-[13px] text-ink-2">{reading.label}</dt>
+              <dd className="tabular text-[13px] font-semibold text-ink">
+                {formatNumber(reading.value, locale, reading.value < 10 ? 1 : 0)}
+                <span className="ml-1 text-[11px] font-normal text-ink-3">µg/m³</span>
+              </dd>
+              <dd className="col-span-2" aria-hidden="true">
+                <ScaleBar
+                  ratio={reading.ratio}
+                  color={reading.level === null ? UNRATED_COLOR : AQI_COLORS[reading.level]}
+                  className="mt-1.5 h-1!"
+                />
+              </dd>
             </div>
           ))}
         </dl>

@@ -18,13 +18,15 @@ export interface MoonPhase {
 export function moonPhase(unixSeconds: number): MoonPhase {
   const days = (unixSeconds - KNOWN_NEW_MOON) / 86400;
   const fraction = (((days / SYNODIC_MONTH) % 1) + 1) % 1;
-  const toFull = (0.5 - fraction + 1) % 1;
+  const daysUntilFull = ((0.5 - fraction + 1) % 1) * SYNODIC_MONTH;
   return {
     fraction,
     illumination: (1 - Math.cos(2 * Math.PI * fraction)) / 2,
     phase: Math.round(fraction * 8) % 8,
     waxing: fraction < 0.5,
-    daysToFull: Math.round(toFull * SYNODIC_MONTH),
+    // Up to half a day past the full moon it is still tonight's; counting to
+    // the next one would say "full moon in 29 days" under a 100 % moon.
+    daysToFull: SYNODIC_MONTH - daysUntilFull < 0.5 ? 0 : Math.round(daysUntilFull),
   };
 }
 

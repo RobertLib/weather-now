@@ -10,8 +10,11 @@ export const metadata: Metadata = {
   robots: { index: false, follow: true },
 };
 
-/** `?theme=light|dark|auto` is read in the browser so the page stays cacheable. */
-const themeScript = `(function(){try{var t=new URLSearchParams(location.search).get("theme");var d=t==="dark"||(t!=="light"&&matchMedia("(prefers-color-scheme: dark)").matches);document.documentElement.classList.toggle("dark",d)}catch(e){}})();`;
+/**
+ * `?theme=light|dark|auto` is read in the browser so the page stays cacheable.
+ * `auto` keeps following the visitor's OS theme while the widget is open.
+ */
+const themeScript = `(function(){try{var t=new URLSearchParams(location.search).get("theme");var m=matchMedia("(prefers-color-scheme: dark)");var a=function(){document.documentElement.classList.toggle("dark",t==="dark"||(t!=="light"&&m.matches))};a();if(t!=="light"&&t!=="dark")m.addEventListener("change",a)}catch(e){}})();`;
 
 /** Root layout of the widget; it sits under `[lang]` so `<html lang>` matches the widget. */
 export default async function EmbedLayout({
@@ -23,11 +26,19 @@ export default async function EmbedLayout({
 }) {
   const { lang } = await params;
   return (
-    <html lang={isLocale(lang) ? lang : DEFAULT_LOCALE} suppressHydrationWarning>
+    // `color-scheme: normal`, whatever the widget's theme: a frame whose scheme
+    // differs from the host page's gets an opaque background, which would fill
+    // the rounded corners. The widget's own colours never depend on it.
+    <html
+      lang={isLocale(lang) ? lang : DEFAULT_LOCALE}
+      className={inter.variable}
+      style={{ colorScheme: "normal" }}
+      suppressHydrationWarning
+    >
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
       </head>
-      <body className={`${inter.variable} bg-transparent font-sans antialiased`}>
+      <body className="bg-transparent font-sans antialiased">
         <WeatherIconDefs />
         {children}
       </body>

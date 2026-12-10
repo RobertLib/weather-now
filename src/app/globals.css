@@ -8,7 +8,13 @@
  * the theme below, so components rarely need a `dark:` variant.
  */
 @theme {
-  --font-sans: var(--font-inter), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  /*
+   * `--font-inter` comes from the next/font class on <html>: theme variables
+   * are declared on :root, so the class must sit on that same element (on
+   * <body> the reference would be unresolved at :root and Inter never used).
+   * The fallback keeps pages without the class (global-error) on system fonts.
+   */
+  --font-sans: var(--font-inter, ui-sans-serif), system-ui, -apple-system, "Segoe UI", sans-serif;
 
   --color-canvas: #f4f5f7;
   --color-surface: #ffffff;

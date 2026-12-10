@@ -47,7 +47,8 @@ import HourlyChart from "@/components/HourlyChart";
 import Faq from "@/components/Faq";
 import Card from "@/components/Card";
 import JsonLd from "@/components/JsonLd";
-import { Speed, Temp } from "@/components/Units";
+import { Precip, PrecipUnit, Speed, Temp } from "@/components/Units";
+import { formatChance, formatNumber, formatPercent } from "@/lib/format";
 import ClimateChart from "./ClimateChart";
 import {
   CityFrame,
@@ -382,8 +383,8 @@ export async function CityPage({ locale, params }: { locale: Locale; params: Cit
                 items={[
                   { label: t.common.high, value: <Temp c={day.tempMax} /> },
                   { label: t.common.low, value: <Temp c={day.tempMin} /> },
-                  { label: t.common.rainChance, value: day.pop === null ? "—" : `${Math.round(day.pop * 100)} %` },
-                  { label: t.common.precipitation, value: `${day.precipitation.toFixed(1)} mm` },
+                  { label: t.common.rainChance, value: day.pop === null ? "—" : formatChance(day.pop, locale) },
+                  { label: t.common.precipitation, value: <Precip mm={day.precipitation} /> },
                   { label: t.common.wind, value: <Speed ms={day.windMax} /> },
                   { label: t.common.gusts, value: day.gustMax === null ? "—" : <Speed ms={day.gustMax} /> },
                   { label: t.daily.uvMax, value: day.uvMax === null ? "—" : Math.round(day.uvMax) },
@@ -465,8 +466,15 @@ export async function CityPage({ locale, params }: { locale: Locale; params: Cit
   /* ---- air quality ---- */
   if (view === "air-quality") {
     required(air, `Air quality for ${place.en}`);
-    const level = air?.europeanAqi != null ? aqiLevel(air.europeanAqi) : null;
-    const worst = air?.days.reduce<(typeof air.days)[number] | null>(
+    // A response without the index is as useless as none: throwing keeps ISR
+    // on the last good page instead of caching an "unavailable" one.
+    if (air?.europeanAqi == null) throw new Error(`Air quality index for ${place.en} unavailable`);
+    const level = aqiLevel(air.europeanAqi);
+    // The hourly series starts at midnight of the day it was fetched; a cached
+    // response used just after midnight would otherwise lead with yesterday.
+    const today = dayKey(renderTime(), air.timezone);
+    const airDays = air.days.filter((d) => d.date >= today);
+    const worst = airDays.reduce<(typeof airDays)[number] | null>(
       (best, d) => (d.europeanAqi !== null && (!best || d.europeanAqi > (best.europeanAqi ?? -1)) ? d : best),
       null
     );
@@ -496,7 +504,7 @@ export async function CityPage({ locale, params }: { locale: Locale; params: Cit
               <AirQualityCard air={air} />
               <Section title={t.views.aqiForecast}>
                 <ul className="space-y-2">
-                  {air.days.map((d) => {
+                  {airDays.map((d) => {
                     const l = d.europeanAqi === null ? null : aqiLevel(d.europeanAqi);
                     return (
                       <li key={d.date} className="flex items-center justify-between gap-3 rounded-xl bg-subtle px-3.5 py-2.5">
@@ -527,7 +535,7 @@ export async function CityPage({ locale, params }: { locale: Locale; params: Cit
                     {pollutantReadings(air.pollutants).map((p) => (
                       <tr key={p.key}>
                         <td className={tdClass}>{p.label}</td>
-                        <td className={tdClass}>{p.value < 10 ? p.value.toFixed(1) : Math.round(p.value)} µg/m³</td>
+                        <td className={tdClass}>{formatNumber(p.value, locale, p.value < 10 ? 1 : 0)} µg/m³</td>
                         <td className={tdClass}>
                           <span className="flex items-center gap-2.5">
                             <span className="block h-1.5 w-28 shrink-0 overflow-hidden rounded-full bg-line dark:bg-line-strong">
@@ -637,7 +645,9 @@ export async function CityPage({ locale, params }: { locale: Locale; params: Cit
             {t.views.climateSource(
               climateCredits(place.id)
                 .map(({ provider, part }) =>
-                  part ? `${provider.name} (${t.views.climatePart[part]}, ${provider.license})` : `${provider.name} (${provider.license})`
+                  part
+                    ? `${provider.name} (${t.views.climatePart[part]}, ${t.views.climateLicense(provider.license)})`
+                    : `${provider.name} (${t.views.climateLicense(provider.license)})`
                 )
                 .join(locale === "cs" ? " a " : " and "),
               CLIMATE_PERIOD
@@ -682,9 +692,9 @@ export async function CityPage({ locale, params }: { locale: Locale; params: Cit
           items={[
             { label: t.tables.avgHigh, value: <Temp c={m.hi} /> },
             { label: t.tables.avgLow, value: <Temp c={m.lo} /> },
-            { label: t.tables.precip, value: `${Math.round(m.p)} mm` },
+            { label: t.tables.precip, value: <Precip mm={m.p} total /> },
             ...(m.pd !== undefined ? [{ label: t.tables.wetDays, value: Math.round(m.pd) }] : []),
-            ...(m.sun !== undefined ? [{ label: t.tables.sunHours, value: `${m.sun.toFixed(1)} ${t.tables.perDay}` }] : []),
+            ...(m.sun !== undefined ? [{ label: t.tables.sunHours, value: `${formatNumber(m.sun, locale, 1)} ${t.tables.perDay}` }] : []),
             ...(m.sd !== undefined ? [{ label: t.tables.snowDays, value: Math.round(m.sd) }] : []),
             { label: t.views.daylightMid, value: input.polar ? t.views.polar[input.polar] : input.daylight },
             ...(m.rhi !== undefined ? [{ label: t.views.recordHigh, value: <Temp c={m.rhi} /> }] : []),
@@ -743,6 +753,18 @@ function DayChip({ t, day }: { t: Dictionary; day: DailyPoint }) {
   );
 }
 
+/** Consecutive hours split by the location's calendar day. */
+function groupByDay(hours: Forecast["hourly"], tz: string): Array<{ key: string; items: Forecast["hourly"] }> {
+  const groups: Array<{ key: string; items: Forecast["hourly"] }> = [];
+  for (const h of hours) {
+    const key = dayKey(h.time, tz);
+    const last = groups[groups.length - 1];
+    if (last?.key === key) last.items.push(h);
+    else groups.push({ key, items: [h] });
+  }
+  return groups;
+}
+
 function HourTable({
   t,
   locale,
@@ -770,22 +792,19 @@ function HourTable({
             <th className={thClass}>{t.common.wind}</th>
           </tr>
         </thead>
-        <tbody>
-          {hours.flatMap((h, i) => {
-            const key = dayKey(h.time, tz);
-            const rows = [];
-            if (dayHeaders && (i === 0 || dayKey(hours[i - 1].time, tz) !== key)) {
-              rows.push(
-                <tr key={`d${key}`}>
-                  <th colSpan={7} scope="colgroup" className="border-b border-line px-3 pt-7 pb-2 text-left text-[13px] font-semibold text-ink capitalize">
-                    {dayLabel(h.time, tz, locale)}
-                  </th>
-                </tr>
-              );
-            }
-            const wet = (h.pop ?? 0) >= 0.4;
-            rows.push(
-              <tr key={h.time} className={wet ? "bg-rain/[0.06]" : undefined}>
+        {/* One <tbody> per day, so each day's heading (scope="rowgroup")
+            labels exactly that day's hours. */}
+        {groupByDay(hours, tz).map(({ key, items }) => (
+          <tbody key={key}>
+            {dayHeaders && (
+              <tr>
+                <th colSpan={7} scope="rowgroup" className="border-b border-line px-3 pt-7 pb-2 text-left text-[13px] font-semibold text-ink capitalize">
+                  {dayLabel(items[0].time, tz, locale)}
+                </th>
+              </tr>
+            )}
+            {items.map((h) => (
+              <tr key={h.time} className={(h.pop ?? 0) >= 0.4 ? "bg-rain/[0.06]" : undefined}>
                 <td className={`${tdClass} font-medium text-ink`}>{formatHour(h.time, tz, locale)}</td>
                 <td className={tdClass}>
                   <span className="flex items-center gap-1.5">
@@ -799,16 +818,15 @@ function HourTable({
                 <td className={tdClass}>
                   <Temp c={h.feelsLike} />
                 </td>
-                <td className={tdClass}>{h.pop === null ? "—" : `${Math.round(h.pop * 100)} %`}</td>
-                <td className={tdClass}>{h.precipitation > 0 ? `${h.precipitation.toFixed(1)} mm` : "—"}</td>
+                <td className={tdClass}>{h.pop === null ? "—" : formatChance(h.pop, locale)}</td>
+                <td className={tdClass}>{h.precipitation > 0 ? <Precip mm={h.precipitation} /> : "—"}</td>
                 <td className={tdClass}>
                   <Speed ms={h.windSpeed} /> {t.highlights.compass[compassIndex(h.windDir)]}
                 </td>
               </tr>
-            );
-            return rows;
-          })}
-        </tbody>
+            ))}
+          </tbody>
+        ))}
       </table>
     </div>
   );
@@ -867,8 +885,8 @@ function DayTable({ t, locale, tz, days }: { t: Dictionary; locale: Locale; tz: 
                   </span>
                 </span>
               </td>
-              <td className={tdClass}>{d.precipitation >= 0.1 ? `${d.precipitation.toFixed(1)} mm` : "—"}</td>
-              <td className={tdClass}>{d.pop === null ? "—" : `${Math.round(d.pop * 100)} %`}</td>
+              <td className={tdClass}>{d.precipitation >= 0.1 ? <Precip mm={d.precipitation} /> : "—"}</td>
+              <td className={tdClass}>{d.pop === null ? "—" : formatChance(d.pop, locale)}</td>
               <td className={tdClass}>
                 <Speed ms={d.windMax} /> {t.highlights.compass[compassIndex(d.windDir)]}
               </td>
@@ -898,7 +916,7 @@ function ChartLegend({ t }: { t: Dictionary }) {
       </span>
       <span className="inline-flex items-center gap-2">
         <span className="h-2.5 w-2.5 rounded-[3px] bg-rain/45" />
-        {t.tables.precip} (mm)
+        {t.tables.precip} (<PrecipUnit />)
       </span>
     </div>
   );
@@ -948,9 +966,11 @@ function ClimateTable({
               <td className={tdClass}>
                 <Temp c={m.lo} />
               </td>
-              <td className={tdClass}>{Math.round(m.p)} mm</td>
+              <td className={tdClass}>
+                <Precip mm={m.p} total />
+              </td>
               {hasPd && <td className={tdClass}>{m.pd === undefined ? "—" : Math.round(m.pd)}</td>}
-              {hasSun && <td className={tdClass}>{m.sun === undefined ? "—" : `${m.sun.toFixed(1)} ${t.tables.perDay}`}</td>}
+              {hasSun && <td className={tdClass}>{m.sun === undefined ? "—" : `${formatNumber(m.sun, locale, 1)} ${t.tables.perDay}`}</td>}
               {hasSnow && <td className={tdClass}>{m.sd === undefined ? "—" : Math.round(m.sd)}</td>}
             </tr>
           ))}
@@ -979,7 +999,7 @@ function ClimateTeaser({
         items={[
           { label: `${t.tables.avgHigh} · ${t.months[f.warmest]}`, value: <Temp c={months[f.warmest].hi} /> },
           { label: `${t.tables.avgLow} · ${t.months[f.coldest]}`, value: <Temp c={months[f.coldest].lo} /> },
-          { label: `${t.tables.precip} · ${t.months[f.wettest]}`, value: `${Math.round(months[f.wettest].p)} mm` },
+          { label: `${t.tables.precip} · ${t.months[f.wettest]}`, value: <Precip mm={months[f.wettest].p} total /> },
           { label: t.views.bestTime, value: f.best.map((m) => monthShort(m, locale)).join(", ") },
         ]}
       />
@@ -1087,7 +1107,7 @@ function SunView({ t, locale, place }: { t: Dictionary; locale: Locale; place: P
           <StatGrid
             items={[
               { label: t.views.moonToday, value: t.sun.moonPhases[moon.phase] },
-              { label: t.views.illumination, value: `${Math.round(moon.illumination * 100)} %` },
+              { label: t.views.illumination, value: formatPercent(moon.illumination * 100, locale) },
               { label: t.views.nextFull, value: formatLongDayMonth(next.full, tz, locale) },
               { label: t.views.nextNew, value: formatLongDayMonth(next.new, tz, locale) },
             ]}

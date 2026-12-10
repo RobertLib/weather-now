@@ -15,6 +15,7 @@ import {
   windLevel,
 } from "@/lib/units";
 import { UV_COLORS, dewComfortLevel, dewPoint, pressureTrend, uvLevel } from "@/lib/meteo";
+import { formatNumber } from "@/lib/format";
 import { useI18n } from "@/i18n/client";
 import { Arc, Compass, Ring, ScaleBar } from "./Gauges";
 
@@ -26,12 +27,16 @@ interface HighlightsGridProps {
   uvMax: number | null;
 }
 
-const UV_TRACK = `linear-gradient(90deg, ${UV_COLORS[0]} 0%, ${UV_COLORS[1]} 27%, ${UV_COLORS[2]} 55%, ${UV_COLORS[3]} 75%, ${UV_COLORS[4]} 100%)`;
+/**
+ * The UV bands (0–3, 3–6, 6–8, 8–11, 11+) on a 0–11 scale, each colour at the
+ * middle of its band, so the marker sits on the colour of its own level.
+ */
+const UV_TRACK = `linear-gradient(90deg, ${UV_COLORS[0]} 0%, ${UV_COLORS[0]} 14%, ${UV_COLORS[1]} 41%, ${UV_COLORS[2]} 64%, ${UV_COLORS[3]} 86%, ${UV_COLORS[4]} 100%)`;
 const HUMIDITY_COLOR = "#14b8a6";
 const VISIBILITY_TRACK = "linear-gradient(90deg, #94a3b8 0%, #93c5fd 45%, #3b82f6 100%)";
 
 export default function HighlightsGrid({ current, hourly, units, uvMax }: HighlightsGridProps) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const h = t.highlights;
   const dp = dewPoint(current.temp, current.humidity);
   const trend = pressureTrend(current.pressure, hourly[3]?.pressure);
@@ -44,7 +49,7 @@ export default function HighlightsGrid({ current, hourly, units, uvMax }: Highli
   const clouds = current.clouds;
   const gustsNote =
     current.windGust !== null && current.windGust > current.windSpeed * 1.3
-      ? ` · ${t.common.gusts.toLowerCase()} ${Math.round(convertSpeed(current.windGust, units))}`
+      ? ` · ${t.common.gusts.toLowerCase()} ${Math.round(convertSpeed(current.windGust, units))} ${speedUnit(units)}`
       : "";
 
   const TrendIcon = trend === "rising" ? TrendingUp : trend === "falling" ? TrendingDown : Minus;
@@ -75,7 +80,7 @@ export default function HighlightsGrid({ current, hourly, units, uvMax }: Highli
         delay={2}
         icon={Gauge}
         title={h.pressure}
-        value={formatPressure(current.pressure, units)}
+        value={formatPressure(current.pressure, units, locale)}
         unit={pressureUnit(units)}
         hint={
           <span className="inline-flex items-center gap-1">
@@ -93,7 +98,7 @@ export default function HighlightsGrid({ current, hourly, units, uvMax }: Highli
         value={
           visibility === null
             ? "—"
-            : convertDistance(visibility, units).toFixed(visibilityKm! >= 10 ? 0 : 1)
+            : formatNumber(convertDistance(visibility, units), locale, visibilityKm! >= 10 ? 0 : 1)
         }
         unit={visibility === null ? undefined : distanceUnit(units)}
         hint={
