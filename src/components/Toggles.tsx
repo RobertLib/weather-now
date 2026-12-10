@@ -6,26 +6,26 @@ import { useTheme } from "@/hooks/useTheme";
 import { useUnits } from "@/hooks/useUnits";
 import { useI18n } from "@/i18n/client";
 
-const pill =
-  "flex items-center gap-0.5 rounded-full border border-white/25 bg-white/15 p-0.5 backdrop-blur-md";
+const track = "inline-flex items-center gap-0.5 rounded-full bg-subtle p-0.5 ring-1 ring-line ring-inset";
+const option = "grid h-7 place-items-center rounded-full text-xs font-semibold transition-colors";
+const on = "bg-surface text-ink shadow-sm ring-1 ring-line dark:bg-line-strong dark:ring-transparent";
+const off = "text-ink-3 hover:text-ink";
 
 /** °C/km-h vs °F/mph, shared by every page through localStorage. */
 export function UnitToggle() {
   const { t } = useI18n();
   const [units, setUnits] = useUnits();
   return (
-    <div className={pill} role="group" aria-label={t.common.units}>
-      {(["metric", "imperial"] as UnitSystem[]).map((option) => (
+    <div className={track} role="group" aria-label={t.common.units}>
+      {(["metric", "imperial"] as UnitSystem[]).map((value) => (
         <button
-          key={option}
+          key={value}
           type="button"
-          onClick={() => setUnits(option)}
-          aria-pressed={units === option}
-          className={`rounded-full px-2.5 py-1 text-xs font-semibold transition-all ${
-            units === option ? "bg-white text-slate-900 shadow" : "text-white/80 hover:text-white"
-          }`}
+          onClick={() => setUnits(value)}
+          aria-pressed={units === value}
+          className={`${option} min-w-9 px-2 ${units === value ? on : off}`}
         >
-          {option === "metric" ? "°C" : "°F"}
+          {value === "metric" ? "°C" : "°F"}
         </button>
       ))}
     </div>
@@ -42,7 +42,7 @@ export function ThemeToggle() {
   ] as const;
 
   return (
-    <div className={pill} role="group" aria-label={t.common.theme}>
+    <div className={track} role="group" aria-label={t.common.theme}>
       {options.map(({ value, label, Icon }) => (
         <button
           key={value}
@@ -51,9 +51,7 @@ export function ThemeToggle() {
           aria-pressed={preference === value}
           aria-label={label}
           title={label}
-          className={`grid h-7 w-7 place-items-center rounded-full transition-all ${
-            preference === value ? "bg-white text-slate-900 shadow" : "text-white/80 hover:text-white"
-          }`}
+          className={`${option} w-7 ${preference === value ? on : off}`}
         >
           <Icon className="h-3.5 w-3.5" aria-hidden="true" />
         </button>

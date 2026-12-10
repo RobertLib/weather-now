@@ -3,7 +3,7 @@ import { getDictionary } from "@/i18n";
 import { I18nProvider } from "@/i18n/client";
 import { themeBootstrapScript } from "@/lib/theme";
 import { websiteSchema } from "@/lib/schema";
-import { geistSans, outfit } from "@/app/fonts";
+import { inter } from "@/app/fonts";
 import Navigation from "./Navigation";
 import Footer from "./Footer";
 import JsonLd from "./JsonLd";
@@ -24,13 +24,15 @@ export default function SiteShell({ locale, children }: { locale: Locale; childr
         {/* Applies the saved theme before first paint to avoid a flash. */}
         <script dangerouslySetInnerHTML={{ __html: themeBootstrapScript }} />
       </head>
-      <body className={`${geistSans.variable} ${outfit.variable} antialiased`}>
+      <body className={`${inter.variable} antialiased`}>
         <WeatherIconDefs />
         <I18nProvider locale={locale}>
           <JsonLd data={websiteSchema(t.meta.siteName, t.meta.description, locale)} />
-          <div className="flex min-h-screen flex-col font-sans">
+          <div className="flex min-h-screen flex-col">
             <Navigation />
-            <main className="flex-1">{children}</main>
+            <main id="main" className="relative flex-1">
+              {children}
+            </main>
             <Footer locale={locale} />
           </div>
         </I18nProvider>

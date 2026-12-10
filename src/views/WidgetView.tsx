@@ -20,7 +20,7 @@ export function widgetMetadata(locale: Locale): Metadata {
 export function WidgetView({ locale }: { locale: Locale }) {
   const t = getDictionary(locale);
   return (
-    <PageShell title={t.widget.h1} lead={t.widget.lead}>
+    <PageShell title={t.widget.h1} lead={t.widget.lead} wide>
       <WidgetBuilder />
     </PageShell>
   );

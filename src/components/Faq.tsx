@@ -1,4 +1,3 @@
-import { HelpCircle } from "lucide-react";
 import { faqSchema } from "@/lib/schema";
 import JsonLd from "./JsonLd";
 
@@ -6,17 +5,14 @@ import JsonLd from "./JsonLd";
 export default function Faq({ title, items }: { title: string; items: Array<[string, string]> }) {
   if (!items.length) return null;
   return (
-    <section className="glass animate-rise rounded-3xl p-4 text-slate-800 sm:p-6 dark:text-slate-100">
+    <section className="card p-5 sm:p-8">
       <JsonLd data={faqSchema(items)} />
-      <h2 className="font-display mb-3 flex items-center gap-2 text-base font-semibold tracking-tight sm:text-lg">
-        <HelpCircle className="h-4 w-4 text-slate-500 dark:text-slate-400" aria-hidden="true" />
-        {title}
-      </h2>
-      <dl className="divide-y divide-slate-900/8 dark:divide-white/10">
+      <h2 className="text-xl font-semibold tracking-[-0.02em] text-ink sm:text-2xl">{title}</h2>
+      <dl className="mt-5 grid gap-x-10 gap-y-6 md:grid-cols-2">
         {items.map(([q, a]) => (
-          <div key={q} className="py-2.5">
-            <dt className="text-sm font-semibold">{q}</dt>
-            <dd className="mt-1 text-sm leading-relaxed text-slate-600 dark:text-slate-300">{a}</dd>
+          <div key={q}>
+            <dt className="text-[15px] font-semibold text-ink">{q}</dt>
+            <dd className="mt-1.5 text-sm leading-relaxed text-ink-2">{a}</dd>
           </div>
         ))}
       </dl>

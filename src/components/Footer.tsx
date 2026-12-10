@@ -1,11 +1,13 @@
 import Link from "next/link";
+import { ArrowRight } from "lucide-react";
 import { Locale } from "@/i18n/config";
 import { getDictionary } from "@/i18n";
 import { getCountry, popularPlaces, topCountries } from "@/lib/places";
 import { CLIMATE_PROVIDERS } from "@/lib/climate";
-import { countryPath, pagePath, placePath, worldPath } from "@/lib/routes";
+import { countryPath, homePath, pagePath, placePath, worldPath } from "@/lib/routes";
 import LanguageLink from "./LanguageLink";
 import Copyright from "./Copyright";
+import { LogoMark, Wordmark } from "./Logo";
 
 /** GitHub mark — lucide-react dropped brand icons in v1, so it lives inline. */
 function GithubMark({ className }: { className?: string }) {
@@ -16,7 +18,8 @@ function GithubMark({ className }: { className?: string }) {
   );
 }
 
-const linkClass = "text-slate-400 transition-colors hover:text-white";
+const linkClass = "text-ink-2 transition-colors hover:text-ink";
+const creditClass = "underline decoration-line-strong underline-offset-2 transition-colors hover:text-ink";
 
 /**
  * Site-wide footer. Besides the usual links it carries the most popular city
@@ -29,31 +32,28 @@ export default function Footer({ locale }: { locale: Locale }) {
   const year = new Date().getFullYear();
 
   return (
-    <footer className="border-t border-white/10 bg-slate-950/70 text-slate-300 backdrop-blur-xl">
-      <div className="mx-auto max-w-5xl px-4 py-10">
-        <div className="grid grid-cols-1 gap-8 sm:grid-cols-2 md:grid-cols-4">
+    <footer className="mt-20 border-t border-line bg-surface">
+      <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6 sm:py-14">
+        <div className="grid grid-cols-1 gap-10 sm:grid-cols-2 lg:grid-cols-[1.4fr_1.2fr_1fr_1fr]">
           <div>
-            <p className="font-display text-lg font-bold text-white">
-              Weather
-              <span className="bg-linear-to-r from-amber-200 to-orange-300 bg-clip-text text-transparent">
-                Now
-              </span>
-            </p>
-            <p className="mt-3 text-sm leading-relaxed text-slate-400">{t.footer.blurb}</p>
+            <Link href={homePath(locale)} className="inline-flex items-center gap-2.5" aria-label="WeatherNow">
+              <LogoMark className="h-8 w-8" />
+              <Wordmark />
+            </Link>
+            <p className="mt-4 max-w-xs text-sm leading-relaxed text-ink-2">{t.footer.blurb}</p>
             <a
               href="https://github.com/RobertLib/weather-now"
               target="_blank"
               rel="noopener noreferrer"
-              className="mt-4 inline-flex items-center gap-2 rounded-full border border-white/15 px-3 py-1.5 text-xs font-medium text-slate-300 transition-colors hover:border-white/30 hover:text-white"
+              className="mt-5 inline-flex h-9 items-center gap-2 rounded-full border border-line px-3.5 text-[13px] font-medium text-ink-2 transition-colors hover:border-line-strong hover:text-ink"
             >
-              <GithubMark className="h-3.5 w-3.5" />
+              <GithubMark className="h-4 w-4" />
               {t.footer.source}
             </a>
           </div>
 
-          <div>
-            <h2 className="text-sm font-semibold text-white">{t.footer.popular}</h2>
-            <ul className="mt-3 grid grid-cols-2 gap-x-3 gap-y-2 text-sm">
+          <FooterColumn title={t.footer.popular}>
+            <ul className="grid grid-cols-2 gap-x-4 gap-y-2.5 text-sm">
               {popular.map((place) => {
                 const country = getCountry(place.cc)!;
                 return (
@@ -65,11 +65,10 @@ export default function Footer({ locale }: { locale: Locale }) {
                 );
               })}
             </ul>
-          </div>
+          </FooterColumn>
 
-          <div>
-            <h2 className="text-sm font-semibold text-white">{t.footer.countries}</h2>
-            <ul className="mt-3 space-y-2 text-sm">
+          <FooterColumn title={t.footer.countries}>
+            <ul className="space-y-2.5 text-sm">
               {countries.map((country) => (
                 <li key={country.cc}>
                   <Link href={countryPath(locale, country)} className={linkClass}>
@@ -78,16 +77,19 @@ export default function Footer({ locale }: { locale: Locale }) {
                 </li>
               ))}
               <li>
-                <Link href={worldPath(locale)} className="font-medium text-sky-300 hover:text-white">
-                  {t.footer.allCountries} →
+                <Link
+                  href={worldPath(locale)}
+                  className="inline-flex items-center gap-1 font-medium text-accent transition-colors hover:text-accent-strong"
+                >
+                  {t.footer.allCountries}
+                  <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
                 </Link>
               </li>
             </ul>
-          </div>
+          </FooterColumn>
 
-          <div>
-            <h2 className="text-sm font-semibold text-white">{t.footer.project}</h2>
-            <ul className="mt-3 space-y-2 text-sm">
+          <FooterColumn title={t.footer.project}>
+            <ul className="space-y-2.5 text-sm">
               <li>
                 <Link href={pagePath(locale, "widget")} className={linkClass}>
                   {t.footer.widget}
@@ -114,42 +116,51 @@ export default function Footer({ locale }: { locale: Locale }) {
                 </LanguageLink>
               </li>
             </ul>
-          </div>
+          </FooterColumn>
         </div>
 
-        <div className="mt-8 space-y-2 border-t border-white/10 pt-6 text-center">
-          <p className="text-xs text-slate-400">
+        <div className="mt-12 space-y-3 border-t border-line pt-6 text-xs leading-relaxed text-ink-3">
+          <p>
             {t.footer.data}{" "}
-            <a href="https://open-meteo.com/" target="_blank" rel="noopener" className="underline hover:text-white">
+            <a href="https://open-meteo.com/" target="_blank" rel="noopener" className={creditClass}>
               Open-Meteo.com
             </a>{" "}
             (
-            <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener" className="underline hover:text-white">
+            <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener" className={creditClass}>
               CC BY 4.0
             </a>
             ) · {t.footer.climateData}{" "}
             {CLIMATE_PROVIDERS.map((p, i) => (
               <span key={p.id}>
                 {i > 0 && ", "}
-                <a href={p.url} target="_blank" rel="noopener" className="underline hover:text-white">
+                <a href={p.url} target="_blank" rel="noopener" className={creditClass}>
                   {p.name}
                 </a>
               </span>
             ))}{" "}
             · {t.footer.placesData}{" "}
-            <a href="https://www.geonames.org/" target="_blank" rel="noopener" className="underline hover:text-white">
+            <a href="https://www.geonames.org/" target="_blank" rel="noopener" className={creditClass}>
               GeoNames
             </a>{" "}
             (
-            <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener" className="underline hover:text-white">
+            <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener" className={creditClass}>
               CC BY 4.0
             </a>
             )
           </p>
+          <p className="max-w-3xl">{t.footer.disclaimer}</p>
           <Copyright text={t.footer.copyright(year)} year={year} />
-          <p className="mx-auto max-w-2xl text-xs text-slate-500">{t.footer.disclaimer}</p>
         </div>
       </div>
     </footer>
+  );
+}
+
+function FooterColumn({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <div>
+      <h2 className="mb-4 text-[13px] font-semibold text-ink">{title}</h2>
+      {children}
+    </div>
   );
 }

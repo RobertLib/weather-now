@@ -1,12 +1,13 @@
-import { Geist, Outfit } from "next/font/google";
+import { Inter } from "next/font/google";
 
-export const geistSans = Geist({
-  variable: "--font-geist-sans",
+/**
+ * Inter with its optical-size axis: body copy uses the text cut, and large
+ * figures (the hero temperature, headings) switch to the tighter display cut
+ * on their own.
+ */
+export const inter = Inter({
+  variable: "--font-inter",
   subsets: ["latin", "latin-ext"],
-});
-
-export const outfit = Outfit({
-  variable: "--font-outfit",
-  subsets: ["latin", "latin-ext"],
-  weight: ["600", "700", "800"],
+  axes: ["opsz"],
+  display: "swap",
 });

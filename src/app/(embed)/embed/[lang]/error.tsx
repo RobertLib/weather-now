@@ -13,12 +13,12 @@ export default function EmbedError({ retry }: { error: unknown; retry: () => voi
   const t = getDictionary(isLocale(lang) ? lang : DEFAULT_LOCALE);
 
   return (
-    <div className="flex h-65 flex-col items-center justify-center gap-3 rounded-2xl bg-linear-to-br from-sky-600 to-blue-800 p-4 text-center text-white dark:from-slate-800 dark:to-slate-950">
-      <p className="text-sm text-white/85">{t.errors.generic}</p>
+    <div className="flex h-65 flex-col items-center justify-center gap-3 rounded-2xl border border-line bg-surface p-4 text-center text-ink">
+      <p className="text-sm text-ink-2">{t.errors.generic}</p>
       <button
         type="button"
         onClick={() => retry()}
-        className="rounded-full border border-white/30 bg-white/15 px-3.5 py-1.5 text-xs font-semibold hover:bg-white/25"
+        className="h-8 rounded-lg bg-accent px-3.5 text-xs font-semibold text-on-accent transition-colors hover:bg-accent-strong"
       >
         {t.common.retry}
       </button>

@@ -5,7 +5,8 @@ import Link from "next/link";
 import { Locale } from "@/i18n/config";
 import { getDictionary } from "@/i18n";
 import { homePath } from "@/lib/routes";
-import PageShell from "@/components/PageShell";
+import { StatusShell, primaryButton, secondaryButton } from "@/components/PageShell";
+import WeatherIcon from "@/components/WeatherIcon";
 
 /** Fallback for unexpected rendering errors inside one language tree. */
 export default function ErrorView({
@@ -24,22 +25,13 @@ export default function ErrorView({
   }, [error]);
 
   return (
-    <PageShell title={t.errors.errorTitle} lead={t.errors.errorText}>
-      <p className="flex flex-wrap justify-center gap-3">
-        <button
-          type="button"
-          onClick={() => retry()}
-          className="inline-flex rounded-2xl bg-linear-to-r from-sky-500 to-blue-600 px-5 py-2.5 text-sm font-semibold text-white shadow-lg"
-        >
-          {t.common.retry}
-        </button>
-        <Link
-          href={homePath(locale)}
-          className="inline-flex rounded-2xl border border-slate-900/10 px-5 py-2.5 text-sm font-semibold dark:border-white/15"
-        >
-          {t.errors.backHome}
-        </Link>
-      </p>
-    </PageShell>
+    <StatusShell title={t.errors.errorTitle} text={t.errors.errorText} art={<WeatherIcon code={95} className="h-16 w-16" />}>
+      <button type="button" onClick={() => retry()} className={primaryButton}>
+        {t.common.retry}
+      </button>
+      <Link href={homePath(locale)} className={secondaryButton}>
+        {t.errors.backHome}
+      </Link>
+    </StatusShell>
   );
 }

@@ -2,17 +2,21 @@ import { ReactNode } from "react";
 
 interface CardProps {
   title?: string;
-  subtitle?: string;
+  subtitle?: ReactNode;
   icon?: ReactNode;
+  /** Top-right slot: a link, a legend or a control. */
   action?: ReactNode;
   children: ReactNode;
   className?: string;
-  /** Entrance delay index for the staggered reveal. */
+  /** Extra classes for the body, e.g. to let a scroller bleed to the edges. */
+  bodyClassName?: string;
+  /** Entrance delay index for the staggered reveal; omit for no animation. */
   delay?: number;
   as?: "div" | "section" | "article";
+  heading?: "h2" | "h3";
 }
 
-/** Shared frosted-glass surface used by every panel on the page. */
+/** The standard panel: a quiet surface with an optional titled header. */
 export default function Card({
   title,
   subtitle,
@@ -20,37 +24,31 @@ export default function Card({
   action,
   children,
   className = "",
-  delay = 0,
+  bodyClassName = "",
+  delay,
   as: Tag = "section",
+  heading: Heading = "h2",
 }: CardProps) {
   return (
     <Tag
-      className={`glass animate-rise rounded-3xl p-4 text-slate-800 sm:p-6 dark:text-slate-100 ${className}`}
-      style={{ animationDelay: `${delay * 70}ms` }}
+      className={`card p-5 sm:p-6 ${delay !== undefined ? "animate-enter" : ""} ${className}`}
+      style={delay ? { animationDelay: `${delay * 60}ms` } : undefined}
     >
       {(title || action) && (
         <header className="mb-4 flex items-start justify-between gap-3">
-          <div className="flex items-center gap-2.5">
-            {icon && (
-              <span className="text-slate-500 dark:text-slate-400">{icon}</span>
-            )}
-            <div>
+          <div className="flex min-w-0 items-start gap-2.5">
+            {icon && <span className="mt-0.5 shrink-0 text-ink-3">{icon}</span>}
+            <div className="min-w-0">
               {title && (
-                <h2 className="font-display text-base font-semibold tracking-tight sm:text-lg">
-                  {title}
-                </h2>
+                <Heading className="text-[15px] leading-6 font-semibold tracking-[-0.01em] text-ink">{title}</Heading>
               )}
-              {subtitle && (
-                <p className="text-xs text-slate-500 dark:text-slate-400">
-                  {subtitle}
-                </p>
-              )}
+              {subtitle && <p className="text-[13px] leading-5 text-ink-3">{subtitle}</p>}
             </div>
           </div>
-          {action}
+          {action && <div className="shrink-0">{action}</div>}
         </header>
       )}
-      {children}
+      <div className={bodyClassName}>{children}</div>
     </Tag>
   );
 }

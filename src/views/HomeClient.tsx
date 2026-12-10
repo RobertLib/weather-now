@@ -1,22 +1,21 @@
 "use client";
 
-import { Suspense, useEffect, useState } from "react";
+import { ReactNode, Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { ArrowRight, Sparkles } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { PlaceLabels, PlaceRef } from "@/types/weather";
 import { searchLocations } from "@/lib/openmeteo";
 import { placeFromQuery, resolvePlaceHref } from "@/lib/navigation-client";
 import { localizePlace } from "@/lib/places-client";
 import { favoriteId } from "@/lib/favorites";
-import { DEFAULT_THEME } from "@/lib/conditions";
 import { useLocalStorage } from "@/hooks/useLocalStorage";
 import { useI18n } from "@/i18n/client";
 import SearchBar from "@/components/SearchBar";
 import FavoritesBar from "@/components/FavoritesBar";
 import WeatherDashboard, { LAST_PLACE_KEY } from "@/components/WeatherDashboard";
 import WeatherSkeleton from "@/components/WeatherSkeleton";
-import WeatherBackground from "@/components/WeatherBackground";
+import WeatherIcon from "@/components/WeatherIcon";
 import ErrorMessage from "@/components/ErrorMessage";
 
 type State = { status: "resolving" } | { status: "ready"; place: PlaceRef } | { status: "empty" };
@@ -24,19 +23,22 @@ type State = { status: "resolving" } | { status: "ready"; place: PlaceRef } | { 
 /**
  * The homepage's personal part: search, saved places and a live dashboard for
  * the visitor's own place — from the URL, their last visit, or an IP guess.
+ * `intro` is the server-rendered headline that sits beside the search.
  */
-export default function HomeClient() {
+export default function HomeClient({ intro }: { intro: ReactNode }) {
   const { t } = useI18n();
   const [error, setError] = useState<string | null>(null);
   // The place the dashboard shows, so the saved-places strip can highlight it.
   const [activeId, setActiveId] = useState<string | null>(null);
 
   return (
-    <div className="space-y-4 sm:space-y-5">
-      {/* The dashboard paints the sky from the conditions once it shows a
-          place; until then (and in the static HTML) the neutral sky. */}
-      {activeId === null && <WeatherBackground theme={DEFAULT_THEME} />}
-      <SearchBar onError={setError} />
+    <div className="space-y-5">
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,27rem)] lg:items-end lg:gap-12">
+        {intro}
+        <div className="animate-enter relative z-20" style={{ animationDelay: "80ms" }}>
+          <SearchBar onError={setError} />
+        </div>
+      </div>
       <FavoritesBar activeId={activeId} />
       {error && <ErrorMessage message={error} onClose={() => setError(null)} />}
       {/* The dashboard depends on the query string, so it renders in the
@@ -137,27 +139,32 @@ function HomeDashboard({ onPlace }: { onPlace: (favoriteId: string | null) => vo
 
   if (state.status === "empty") {
     return (
-      <section className="glass animate-rise rounded-3xl p-6 text-center text-slate-800 sm:p-10 dark:text-slate-100">
-        <Sparkles className="mx-auto h-8 w-8 text-sky-500" aria-hidden="true" />
-        <h2 className="font-display mt-3 text-xl font-bold sm:text-2xl">{t.home.emptyTitle}</h2>
-        <p className="mx-auto mt-2 max-w-md text-sm text-slate-600 dark:text-slate-300">{t.home.emptyText}</p>
+      <section className="card animate-enter flex flex-col items-center px-6 py-12 text-center sm:py-16">
+        <span className="flex h-20 w-20 items-center justify-center rounded-3xl bg-subtle">
+          <WeatherIcon code={2} className="h-14 w-14" />
+        </span>
+        <h2 className="mt-5 text-xl font-semibold tracking-tight text-ink sm:text-2xl">{t.home.emptyTitle}</h2>
+        <p className="mt-2 max-w-md text-sm leading-6 text-pretty text-ink-2">{t.home.emptyText}</p>
       </section>
     );
   }
 
   return (
-    <section aria-label={t.home.yourWeather} className="space-y-3">
-      {state.place.path && (
-        <p className="flex justify-end">
+    <section aria-labelledby="your-weather" className="space-y-3 pt-2">
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+        <h2 id="your-weather" className="text-sm font-medium text-ink-3">
+          {t.home.yourWeather}
+        </h2>
+        {state.place.path && (
           <Link
             href={state.place.path}
-            className="inline-flex items-center gap-1.5 rounded-full border border-white/30 bg-white/15 px-3.5 py-1.5 text-sm font-semibold text-white backdrop-blur-md transition-all hover:bg-white/25"
+            className="group inline-flex items-center gap-1.5 rounded-full border border-line bg-surface px-3.5 py-1.5 text-sm font-medium text-ink transition-colors hover:border-line-strong"
           >
             {t.home.openFull(state.place.name)}
-            <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
           </Link>
-        </p>
-      )}
+        )}
+      </div>
       <WeatherDashboard key={`${state.place.lat},${state.place.lon}`} place={state.place} />
     </section>
   );

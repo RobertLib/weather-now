@@ -110,6 +110,9 @@ const cs: Dictionary = {
     about: "O aplikaci",
     language: "Jazyk",
     switchTo: "English",
+    menu: "Nabídka",
+    closeMenu: "Zavřít nabídku",
+    skip: "Přeskočit na obsah",
   },
 
   footer: {
@@ -197,6 +200,9 @@ const cs: Dictionary = {
     noMatch: "Zatím nic — pokračujte v psaní názvu.",
     searching: "Hledám…",
     yourLocation: "Vaše poloha",
+    open: "Vyhledat město",
+    close: "Zavřít hledání",
+    hint: "pro hledání",
   },
 
   favorites: {
@@ -378,6 +384,8 @@ const cs: Dictionary = {
   dashboard: {
     footnote: "Data z Open-Meteo · automatická aktualizace každých 10 minut · stiskněte",
     footnoteKey: "pro hledání",
+    moreHours: "Předpověď na 48 hodin",
+    moreDays: "Tabulka po dnech",
   },
 
   wmo: {
@@ -520,6 +528,7 @@ const cs: Dictionary = {
       month: (n: string, m: number) => `Počasí ${n} ${IN_MONTH[m]}`,
     },
     faqTitle: "Časté otázky",
+    summary: "Shrnutí předpovědi",
     nearby: "Počasí v okolí",
     moreIn: (country: string) => `Všechna místa – ${country}`,
     climateTeaser: "Podnebí v kostce",

@@ -18,9 +18,9 @@ export function buildManifest(locale: Locale): MetadataRoute.Manifest {
     description: t.meta.appDescription,
     start_url: home,
     display: "standalone",
-    // Matches the app's sky backdrop so the PWA splash screen doesn't flash white.
-    background_color: "#0b1220",
-    theme_color: "#0284c7",
+    // The light canvas, so the PWA splash screen matches the first paint.
+    background_color: "#f4f5f7",
+    theme_color: "#2b5cf6",
     scope: "/",
     lang: locale,
     dir: "ltr",

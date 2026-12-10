@@ -13,9 +13,5 @@ const currentYear = () => new Date().getFullYear();
  */
 export default function Copyright({ text, year }: { text: string; year: number }) {
   const now = useSyncExternalStore(subscribe, currentYear, () => year);
-  return (
-    <p className="text-sm text-slate-400">
-      {now === year ? text : text.replace(String(year), String(now))}
-    </p>
-  );
+  return <p className="text-ink-2">{now === year ? text : text.replace(String(year), String(now))}</p>;
 }

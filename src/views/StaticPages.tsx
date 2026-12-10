@@ -10,7 +10,7 @@ import PageShell, { Bullets, FeatureGrid, Section } from "@/components/PageShell
 const LEGAL_UPDATED = new Date(Date.UTC(2026, 10, 12));
 
 const linkClass =
-  "font-medium text-sky-600 underline decoration-sky-400/50 underline-offset-2 hover:text-sky-500 dark:text-sky-300";
+  "font-medium text-accent underline decoration-accent/35 underline-offset-[3px] transition-colors hover:decoration-accent";
 
 function Ext({ href, children }: { href: string; children: React.ReactNode }) {
   return (
@@ -22,7 +22,7 @@ function Ext({ href, children }: { href: string; children: React.ReactNode }) {
 
 function Kbd({ children }: { children: React.ReactNode }) {
   return (
-    <kbd className="rounded border border-slate-400/40 bg-slate-900/8 px-1.5 py-0.5 font-mono text-[0.7rem] dark:bg-white/10">
+    <kbd className="inline-flex h-5.5 min-w-5.5 items-center justify-center rounded-md border border-line-strong bg-subtle px-1.5 font-sans text-xs font-medium text-ink">
       {children}
     </kbd>
   );
@@ -84,22 +84,22 @@ export function AboutView({ locale }: { locale: Locale }) {
         <Section heading="Co najdete">
           <FeatureGrid
             features={[
-              { emoji: "🌡️", title: "Aktuální stav", text: "Teplota, pocitová teplota, vlhkost, vítr s kompasem, tlak, dohlednost, oblačnost a UV index." },
-              { emoji: "📈", title: "Vývoj po hodinách", text: "Teplota a pocitová teplota na 48 hodin s pravděpodobností srážek." },
-              { emoji: "📅", title: "Výhled na 14 dní", text: "Maxima a minima, srážky, vítr a UV pro dva týdny dopředu." },
-              { emoji: "🍃", title: "Ovzduší a pyl", text: "Evropský index kvality ovzduší, jednotlivé znečišťující látky a v Evropě i pyl." },
-              { emoji: "🌞", title: "Slunce a Měsíc", text: "Východ a západ slunce na 30 dní, délka dne, fáze Měsíce a slunovraty." },
-              { emoji: "🗓️", title: "Podnebí", text: "Průměrné teploty, srážky a slunce po měsících — a kdy je nejlepší doba k návštěvě." },
+              { icon: "thermometer", title: "Aktuální stav", text: "Teplota, pocitová teplota, vlhkost, vítr s kompasem, tlak, dohlednost, oblačnost a UV index." },
+              { icon: "trend", title: "Vývoj po hodinách", text: "Teplota a pocitová teplota na 48 hodin s pravděpodobností srážek." },
+              { icon: "calendar", title: "Výhled na 14 dní", text: "Maxima a minima, srážky, vítr a UV pro dva týdny dopředu." },
+              { icon: "leaf", title: "Ovzduší a pyl", text: "Evropský index kvality ovzduší, jednotlivé znečišťující látky a v Evropě i pyl." },
+              { icon: "sun", title: "Slunce a Měsíc", text: "Východ a západ slunce na 30 dní, délka dne, fáze Měsíce a slunovraty." },
+              { icon: "climate", title: "Podnebí", text: "Průměrné teploty, srážky a slunce po měsících — a kdy je nejlepší doba k návštěvě." },
             ]}
           />
         </Section>
         <Section heading="Jak na to">
           <Bullets
             items={[
-              <>Stiskněte <Kbd>/</Kbd> kdekoli na stránce a začněte psát název města.</>,
+              <>Stiskněte <Kbd>/</Kbd> nebo <Kbd>Ctrl</Kbd> + <Kbd>K</Kbd> kdekoli na stránce, napište název města a šipkami vyberte návrh.</>,
               "Tlačítkem polohy použijete GPS svého zařízení.",
               "Srdíčkem uložíte město do svých míst.",
-              "V záhlaví přepnete °C/°F a světlý, tmavý nebo systémový motiv.",
+              "V záhlaví (na mobilu v nabídce) přepnete °C/°F a světlý, tmavý nebo systémový motiv.",
               "Všechny časy jsou v místním čase zobrazeného místa, ne ve vašem.",
             ]}
           />
@@ -146,22 +146,22 @@ export function AboutView({ locale }: { locale: Locale }) {
       <Section heading="What you get">
         <FeatureGrid
           features={[
-            { emoji: "🌡️", title: "Live conditions", text: "Temperature, feels-like, humidity, wind with a compass, pressure trend, visibility, cloud cover and UV index." },
-            { emoji: "📈", title: "Hour by hour", text: "A 48-hour temperature and feels-like trend with precipitation chance." },
-            { emoji: "📅", title: "14-day outlook", text: "Highs and lows, rain, wind and UV for the next two weeks." },
-            { emoji: "🍃", title: "Air quality and pollen", text: "The European AQI, the pollutants behind it and, in Europe, pollen levels." },
-            { emoji: "🌞", title: "Sun and moon", text: "Sunrise and sunset for 30 days, daylight length, moon phases and the solstices." },
-            { emoji: "🗓️", title: "Climate", text: "Average temperatures, rainfall and sunshine by month — and the best time to visit." },
+            { icon: "thermometer", title: "Live conditions", text: "Temperature, feels-like, humidity, wind with a compass, pressure trend, visibility, cloud cover and UV index." },
+            { icon: "trend", title: "Hour by hour", text: "A 48-hour temperature and feels-like trend with precipitation chance." },
+            { icon: "calendar", title: "14-day outlook", text: "Highs and lows, rain, wind and UV for the next two weeks." },
+            { icon: "leaf", title: "Air quality and pollen", text: "The European AQI, the pollutants behind it and, in Europe, pollen levels." },
+            { icon: "sun", title: "Sun and moon", text: "Sunrise and sunset for 30 days, daylight length, moon phases and the solstices." },
+            { icon: "climate", title: "Climate", text: "Average temperatures, rainfall and sunshine by month — and the best time to visit." },
           ]}
         />
       </Section>
       <Section heading="How to get around">
         <Bullets
           items={[
-            <>Press <Kbd>/</Kbd> anywhere to jump into the search box, then use the arrow keys to pick a suggestion.</>,
+            <>Press <Kbd>/</Kbd> or <Kbd>Ctrl</Kbd> + <Kbd>K</Kbd> anywhere to open the search, then use the arrow keys to pick a suggestion.</>,
             "Tap the location button to use your device's GPS position.",
             "Tap the heart on the current city to save it to your places.",
-            "Switch between °C and °F, and between light, dark and system themes, from the header.",
+            "Switch between °C and °F, and between light, dark and system themes, from the header (or its menu on phones).",
             "Every reading is shown in the local time of the place you are looking at, not your own.",
           ]}
         />

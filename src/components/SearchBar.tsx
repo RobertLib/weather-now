@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Loader2, LocateFixed, Search, X } from "lucide-react";
+import { CornerDownLeft, Loader2, LocateFixed, MapPin, Search, TrendingUp, X } from "lucide-react";
 import { GeoLocation } from "@/types/weather";
 import { searchLocations } from "@/lib/openmeteo";
 import {
@@ -19,7 +19,7 @@ import { POPULAR } from "@/lib/popular";
 import { useI18n } from "@/i18n/client";
 import ErrorMessage from "./ErrorMessage";
 
-/** One row in the dropdown: a curated city (with its page) or a geocoder hit. */
+/** One row in the list: a curated city (with its page) or a geocoder hit. */
 interface Suggestion {
   key: string;
   name: string;
@@ -34,22 +34,39 @@ interface Suggestion {
 const POPULAR_SHOWN = 6;
 
 interface SearchBarProps {
+  /**
+   * `hero`: a large field with a floating suggestion list (homepage).
+   * `palette`: the body of the search dialog, with the list always shown.
+   */
+  variant?: "hero" | "palette";
   autoFocus?: boolean;
   /** Surfaces geolocation failures to the page; shown under the box otherwise. */
   onError?: (message: string) => void;
+  /** Called after a place was picked and navigation started. */
+  onDone?: () => void;
+  /** Palette only: the close button. */
+  onCancel?: () => void;
 }
 
-export default function SearchBar({ autoFocus = false, onError }: SearchBarProps) {
+export default function SearchBar({
+  variant = "hero",
+  autoFocus = false,
+  onError,
+  onDone,
+  onCancel,
+}: SearchBarProps) {
   const { t, locale } = useI18n();
   const router = useRouter();
   const listId = useId();
+  const inputId = useId();
   const inputRef = useRef<HTMLInputElement>(null);
   const wrapperRef = useRef<HTMLDivElement>(null);
+  const palette = variant === "palette";
 
   const [query, setQuery] = useState("");
   const [index, setIndex] = useState<PlaceIndex | null>(null);
   const [remote, setRemote] = useState<{ term: string; results: GeoLocation[] } | null>(null);
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(palette);
   const [highlight, setHighlight] = useState(-1);
   const [busy, setBusy] = useState(false);
   const [geoError, setGeoError] = useState<string | null>(null);
@@ -61,6 +78,12 @@ export default function SearchBar({ autoFocus = false, onError }: SearchBarProps
   const ensureIndex = () => {
     if (!index) loadPlaceIndex().then(setIndex).catch(() => {});
   };
+
+  // The palette shows popular places straight away.
+  useEffect(() => {
+    if (palette) ensureIndex();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [palette]);
 
   const fromIndex = (p: IndexPlace, idx: PlaceIndex): Suggestion => ({
     key: `p${p[0]}`,
@@ -97,8 +120,8 @@ export default function SearchBar({ autoFocus = false, onError }: SearchBarProps
         geo: r,
       });
     }
-    return merged.slice(0, 6);
-  }, [searchable, local, remoteResults]);
+    return merged.slice(0, palette ? 8 : 6);
+  }, [searchable, local, remoteResults, palette]);
 
   const popular = useMemo(() => {
     if (!index) return [];
@@ -128,31 +151,17 @@ export default function SearchBar({ autoFocus = false, onError }: SearchBarProps
   }, [term, locale]);
 
   useEffect(() => {
+    if (palette) return;
     const onPointerDown = (event: PointerEvent) => {
       if (!wrapperRef.current?.contains(event.target as Node)) setOpen(false);
     };
     document.addEventListener("pointerdown", onPointerDown);
     return () => document.removeEventListener("pointerdown", onPointerDown);
-  }, []);
-
-  // "/" focuses the search box from anywhere on the page.
-  useEffect(() => {
-    const onKeyDown = (event: KeyboardEvent) => {
-      const target = event.target as HTMLElement | null;
-      const typing =
-        target?.tagName === "INPUT" || target?.tagName === "TEXTAREA" || target?.isContentEditable;
-      if (event.key === "/" && !typing) {
-        event.preventDefault();
-        inputRef.current?.focus();
-      }
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, []);
+  }, [palette]);
 
   const go = async (s: Suggestion) => {
     setQuery("");
-    setOpen(false);
+    if (!palette) setOpen(false);
     (document.activeElement as HTMLElement | null)?.blur();
     setBusy(true);
     const href =
@@ -166,6 +175,7 @@ export default function SearchBar({ autoFocus = false, onError }: SearchBarProps
       }));
     router.push(href);
     setBusy(false);
+    onDone?.();
   };
 
   const locate = () => {
@@ -184,6 +194,7 @@ export default function SearchBar({ autoFocus = false, onError }: SearchBarProps
         });
         router.push(href);
         setBusy(false);
+        onDone?.();
       },
       () => {
         reportGeoError(t.errors.geoFailed);
@@ -195,7 +206,8 @@ export default function SearchBar({ autoFocus = false, onError }: SearchBarProps
 
   const showSuggestions = open && searchable;
   const showPopular = open && !searchable && popular.length > 0;
-  // Whichever list the dropdown shows; arrow keys and Enter work on both.
+  const expanded = showSuggestions || showPopular;
+  // Whichever list is shown; arrow keys and Enter work on both.
   const list = searchable ? suggestions : popular;
   const active = open && highlight >= 0 && highlight < list.length ? highlight : -1;
   const optionId = (i: number) => `${listId}-option-${i}`;
@@ -207,7 +219,7 @@ export default function SearchBar({ autoFocus = false, onError }: SearchBarProps
   };
 
   const onKeyDown = (event: React.KeyboardEvent) => {
-    if (event.key === "Escape") {
+    if (event.key === "Escape" && !palette) {
       setOpen(false);
       return;
     }
@@ -229,89 +241,200 @@ export default function SearchBar({ autoFocus = false, onError }: SearchBarProps
     }
   };
 
+  const input = (
+    <>
+      <label htmlFor={inputId} className="sr-only">
+        {t.search.label}
+      </label>
+      <input
+        ref={inputRef}
+        id={inputId}
+        type="text"
+        value={query}
+        autoFocus={autoFocus}
+        onChange={(event) => {
+          setQuery(event.target.value);
+          setHighlight(-1);
+          setOpen(true);
+          ensureIndex();
+        }}
+        onFocus={() => {
+          setOpen(true);
+          setHighlight(-1);
+          ensureIndex();
+        }}
+        onKeyDown={onKeyDown}
+        placeholder={t.search.placeholder}
+        className={`min-w-0 flex-1 bg-transparent text-ink outline-none placeholder:text-ink-3 focus-visible:outline-none ${
+          palette ? "h-14 text-base" : "h-12 text-base sm:text-[17px]"
+        }`}
+        autoComplete="off"
+        spellCheck={false}
+        enterKeyHint="search"
+        role="combobox"
+        aria-expanded={expanded}
+        aria-controls={listId}
+        aria-autocomplete="list"
+        aria-activedescendant={active >= 0 ? optionId(active) : undefined}
+      />
+      {(searching || busy) && (
+        <Loader2 className="h-4 w-4 shrink-0 animate-spin text-ink-3" aria-hidden="true" />
+      )}
+      {query && (
+        <button
+          type="button"
+          onClick={() => {
+            setQuery("");
+            inputRef.current?.focus();
+          }}
+          className="grid h-8 w-8 shrink-0 place-items-center rounded-full text-ink-3 transition-colors hover:bg-subtle hover:text-ink"
+          aria-label={t.search.clear}
+        >
+          <X className="h-4 w-4" aria-hidden="true" />
+        </button>
+      )}
+    </>
+  );
+
+  const options =
+    list.length > 0 ? (
+      <div
+        id={listId}
+        role="listbox"
+        aria-labelledby={showPopular ? `${listId}-label` : undefined}
+        aria-label={showPopular ? undefined : t.search.suggestions}
+        className="space-y-0.5"
+      >
+        {list.map((s, i) => (
+          // Focus stays in the input (combobox pattern), so options aren't
+          // tab stops; arrow keys move `aria-activedescendant`.
+          <button
+            key={s.key}
+            id={optionId(i)}
+            type="button"
+            role="option"
+            tabIndex={-1}
+            aria-selected={i === active}
+            onPointerEnter={() => setHighlight(i)}
+            onClick={() => go(s)}
+            className={`group flex w-full items-center gap-3 rounded-xl px-2.5 py-2 text-left transition-colors ${
+              i === active ? "bg-subtle" : "hover:bg-subtle"
+            }`}
+          >
+            <span
+              className={`grid h-9 w-9 shrink-0 place-items-center rounded-lg border border-line text-ink-3 ${
+                i === active ? "bg-surface text-accent" : "bg-subtle"
+              }`}
+            >
+              {showPopular ? (
+                <TrendingUp className="h-4 w-4" aria-hidden="true" />
+              ) : (
+                <MapPin className="h-4 w-4" aria-hidden="true" />
+              )}
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-sm font-medium text-ink">{s.name}</span>
+              <span className="block truncate text-xs text-ink-3">{s.detail}</span>
+            </span>
+            {!showPopular && !s.href && (
+              <span className="tabular hidden shrink-0 text-[11px] text-ink-3 sm:inline">
+                {s.lat.toFixed(1)}°, {s.lon.toFixed(1)}°
+              </span>
+            )}
+            <CornerDownLeft
+              className={`h-4 w-4 shrink-0 text-ink-3 ${i === active ? "opacity-100" : "opacity-0"}`}
+              aria-hidden="true"
+            />
+          </button>
+        ))}
+      </div>
+    ) : (
+      <p role="status" className="px-3 py-6 text-center text-sm text-ink-3">
+        {searching ? t.search.searching : t.search.noMatch}
+      </p>
+    );
+
+  const popularLabel = showPopular && (
+    <p id={`${listId}-label`} className="px-2.5 pt-2 pb-1.5 text-xs font-medium text-ink-3">
+      {t.search.popular}
+    </p>
+  );
+
+  if (palette) {
+    return (
+      <div className="flex max-h-[min(560px,calc(100dvh-6rem))] flex-col">
+        <form
+          onSubmit={submit}
+          className="flex items-center gap-3 border-b border-line px-4"
+          role="search"
+          aria-label={t.search.aria}
+        >
+          <Search className="h-5 w-5 shrink-0 text-ink-3" aria-hidden="true" />
+          {input}
+          {onCancel && (
+            <button
+              type="button"
+              onClick={onCancel}
+              className="shrink-0 rounded-md border border-line px-1.5 py-0.5 text-[11px] font-medium text-ink-3 transition-colors hover:text-ink"
+              aria-label={t.search.close}
+            >
+              Esc
+            </button>
+          )}
+        </form>
+        <div className="overflow-y-auto overscroll-contain p-2">
+          {!searchable && (
+            <button
+              type="button"
+              onClick={locate}
+              disabled={busy}
+              className="flex w-full items-center gap-3 rounded-xl px-2.5 py-2 text-left transition-colors hover:bg-subtle disabled:opacity-60"
+            >
+              <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-accent-soft text-accent">
+                <LocateFixed className="h-4 w-4" aria-hidden="true" />
+              </span>
+              <span className="text-sm font-medium text-ink">{t.search.locate}</span>
+            </button>
+          )}
+          {geoError && (
+            <div className="px-1 py-2">
+              <ErrorMessage message={geoError} onClose={() => setGeoError(null)} />
+            </div>
+          )}
+          {popularLabel}
+          {(searchable || popular.length > 0) && options}
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div ref={wrapperRef} className="relative">
       <form
         onSubmit={submit}
-        className="glass flex flex-col gap-2.5 rounded-3xl p-2.5 sm:flex-row sm:items-center"
+        className="card elev-2 flex items-center gap-2 py-1.5 pr-1.5 pl-4 transition-[border-color,box-shadow] focus-within:border-accent/60 focus-within:ring-4 focus-within:ring-accent/15"
         role="search"
         aria-label={t.search.aria}
       >
-        <div className="relative flex-1">
-          <label htmlFor="city-search" className="sr-only">
-            {t.search.label}
-          </label>
-          <Search
-            className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-slate-400"
-            aria-hidden="true"
-          />
-          <input
-            ref={inputRef}
-            id="city-search"
-            type="text"
-            value={query}
-            autoFocus={autoFocus}
-            onChange={(event) => {
-              setQuery(event.target.value);
-              setHighlight(-1);
-              setOpen(true);
-              ensureIndex();
-            }}
-            onFocus={() => {
-              setOpen(true);
-              setHighlight(-1);
-              ensureIndex();
-            }}
-            onKeyDown={onKeyDown}
-            placeholder={t.search.placeholder}
-            className="w-full rounded-2xl border border-transparent bg-white/60 py-2.5 pr-9 pl-10 text-sm text-slate-800 outline-none transition-all placeholder:text-slate-400 focus:border-sky-400/60 focus:bg-white focus:ring-2 focus:ring-sky-400/30 sm:text-base dark:bg-white/10 dark:text-slate-100 dark:focus:bg-white/15"
-            autoComplete="off"
-            role="combobox"
-            aria-expanded={showSuggestions || showPopular}
-            aria-controls={listId}
-            aria-autocomplete="list"
-            aria-activedescendant={active >= 0 ? optionId(active) : undefined}
-          />
-          {query && (
-            <button
-              type="button"
-              onClick={() => {
-                setQuery("");
-                inputRef.current?.focus();
-              }}
-              className="absolute top-1/2 right-2.5 grid h-6 w-6 -translate-y-1/2 place-items-center rounded-full text-slate-400 transition-colors hover:bg-slate-900/10 hover:text-slate-600 dark:hover:bg-white/10"
-              aria-label={t.search.clear}
-            >
-              <X className="h-3.5 w-3.5" aria-hidden="true" />
-            </button>
-          )}
-          {searching && (
-            <Loader2
-              className="absolute top-1/2 right-9 h-4 w-4 -translate-y-1/2 animate-spin text-sky-500"
-              aria-hidden="true"
-            />
-          )}
-        </div>
-
-        <div className="flex gap-2.5">
-          <button
-            type="submit"
-            disabled={busy || !suggestions.length}
-            className="flex-1 rounded-2xl bg-linear-to-r from-sky-500 to-blue-600 px-5 py-2.5 text-sm font-semibold text-white shadow-lg shadow-sky-500/25 transition-all hover:from-sky-400 hover:to-blue-500 focus-visible:ring-2 focus-visible:ring-sky-400 focus-visible:ring-offset-2 focus-visible:outline-none active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 sm:flex-initial"
-          >
-            {busy ? <Loader2 className="mx-auto h-4 w-4 animate-spin" aria-hidden="true" /> : t.search.submit}
-          </button>
-          <button
-            type="button"
-            onClick={locate}
-            disabled={busy}
-            className="grid w-11 place-items-center rounded-2xl border border-slate-900/10 bg-white/60 text-slate-600 transition-all hover:bg-white focus-visible:ring-2 focus-visible:ring-sky-400 focus-visible:outline-none active:scale-95 disabled:opacity-50 dark:border-white/10 dark:bg-white/10 dark:text-slate-200 dark:hover:bg-white/20"
-            aria-label={t.search.locate}
-            title={t.search.locate}
-          >
-            <LocateFixed className="h-4 w-4" aria-hidden="true" />
-          </button>
-        </div>
+        <Search className="h-5 w-5 shrink-0 text-ink-3" aria-hidden="true" />
+        {input}
+        <button
+          type="button"
+          onClick={locate}
+          disabled={busy}
+          className="grid h-11 w-11 shrink-0 place-items-center rounded-xl text-ink-2 transition-colors hover:bg-subtle hover:text-ink disabled:opacity-50"
+          aria-label={t.search.locate}
+          title={t.search.locate}
+        >
+          <LocateFixed className="h-5 w-5" aria-hidden="true" />
+        </button>
+        <button
+          type="submit"
+          disabled={busy || !suggestions.length}
+          className="hidden h-11 shrink-0 items-center rounded-xl bg-accent px-5 text-sm font-semibold text-on-accent transition-colors hover:bg-accent-strong disabled:cursor-not-allowed disabled:opacity-40 sm:inline-flex"
+        >
+          {t.search.submit}
+        </button>
       </form>
 
       {geoError && (
@@ -320,68 +443,10 @@ export default function SearchBar({ autoFocus = false, onError }: SearchBarProps
         </div>
       )}
 
-      {(showSuggestions || showPopular) && (
-        <div className="glass animate-pop absolute inset-x-0 top-full z-30 mt-2 max-h-80 overflow-y-auto rounded-2xl p-1.5 shadow-2xl">
-          {showPopular && (
-            <p
-              id={`${listId}-label`}
-              className="px-2.5 py-1.5 text-[0.65rem] font-semibold tracking-wider text-slate-500 uppercase dark:text-slate-400"
-            >
-              {t.search.popular}
-            </p>
-          )}
-
-          {list.length > 0 ? (
-            <div
-              id={listId}
-              role="listbox"
-              aria-labelledby={showPopular ? `${listId}-label` : undefined}
-              aria-label={showPopular ? undefined : t.search.suggestions}
-            >
-              {list.map((s, i) => (
-                // Focus stays in the input (combobox pattern), so options
-                // aren't tab stops; arrow keys move `aria-activedescendant`.
-                <button
-                  key={s.key}
-                  id={optionId(i)}
-                  type="button"
-                  role="option"
-                  tabIndex={-1}
-                  aria-selected={i === active}
-                  onPointerEnter={() => setHighlight(i)}
-                  onClick={() => go(s)}
-                  className={`flex w-full items-center justify-between gap-3 rounded-xl px-2.5 py-2 text-left transition-colors ${
-                    i === active ? "bg-sky-500/20" : "hover:bg-sky-500/10"
-                  }`}
-                >
-                  {showPopular ? (
-                    <span className="text-sm text-slate-700 dark:text-slate-200">
-                      {s.name}
-                      <span className="ml-1.5 text-xs text-slate-500 dark:text-slate-400">{s.detail}</span>
-                    </span>
-                  ) : (
-                    <>
-                      <span className="min-w-0">
-                        <span className="block truncate text-sm font-medium text-slate-800 dark:text-slate-100">
-                          {s.name}
-                        </span>
-                        <span className="block truncate text-xs text-slate-500 dark:text-slate-400">
-                          {s.detail}
-                        </span>
-                      </span>
-                      <span className="tabular shrink-0 text-[0.65rem] text-slate-400">
-                        {s.lat.toFixed(1)}°, {s.lon.toFixed(1)}°
-                      </span>
-                    </>
-                  )}
-                </button>
-              ))}
-            </div>
-          ) : (
-            <p role="status" className="px-2.5 py-3 text-sm text-slate-500 dark:text-slate-400">
-              {searching ? t.search.searching : t.search.noMatch}
-            </p>
-          )}
+      {expanded && (
+        <div className="card elev-2 animate-pop absolute inset-x-0 top-full z-30 mt-2 max-h-96 overflow-y-auto bg-raised p-1.5">
+          {popularLabel}
+          {options}
         </div>
       )}
     </div>

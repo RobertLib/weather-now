@@ -1,16 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import { ChevronDown, CloudRain, Droplets, Sun, Wind } from "lucide-react";
+import { ChevronDown, CloudRain, Droplets, Sun, Sunrise, Sunset, Timer, Wind } from "lucide-react";
 import { DailyPoint, HourlyPoint } from "@/types/weather";
-import { SkyTheme } from "@/lib/conditions";
-import {
-  UnitSystem,
-  compassIndex,
-  convertSpeed,
-  formatTemp,
-  speedUnit,
-} from "@/lib/units";
+import { UnitSystem, compassIndex, convertSpeed, formatTemp, speedUnit } from "@/lib/units";
+import { tempColor, tempGradient } from "@/lib/palette";
 import { dayKey, formatDayMonth, formatDuration, formatHour, formatTime, formatWeekday } from "@/lib/datetime";
 import { isThreeHourSlot } from "@/lib/openmeteo";
 import { useI18n } from "@/i18n/client";
@@ -22,27 +16,35 @@ interface WeeklyForecastProps {
   hourly: HourlyPoint[];
   tz: string;
   units: UnitSystem;
-  theme: SkyTheme;
+  /** Current temperature, marked on today's range bar. */
+  nowTemp?: number;
 }
 
-export default function WeeklyForecast({ days, hourly, tz, units, theme }: WeeklyForecastProps) {
+/**
+ * Day rows with a range bar per day, all on one shared scale so the eye sees
+ * warm and cold spells at once. A row opens into that day's details.
+ */
+export default function WeeklyForecast({ days, hourly, tz, units, nowTemp }: WeeklyForecastProps) {
   const { t, locale } = useI18n();
   const [expanded, setExpanded] = useState<string | null>(null);
 
   const weekMin = Math.min(...days.map((d) => d.tempMin));
   const weekMax = Math.max(...days.map((d) => d.tempMax));
   const weekSpan = Math.max(1, weekMax - weekMin);
+  const pos = (c: number) => ((c - weekMin) / weekSpan) * 100;
 
   return (
-    <ul className="divide-y divide-slate-900/8 dark:divide-white/8">
+    <ul className="-mx-2 divide-y divide-line">
       {days.map((day, index) => {
         const isOpen = expanded === day.date;
-        const left = ((day.tempMin - weekMin) / weekSpan) * 100;
-        const width = ((day.tempMax - day.tempMin) / weekSpan) * 100;
         const condition = describe(t, day.code);
+        const pop = day.pop === null ? null : Math.round(day.pop * 100);
+        const left = pos(day.tempMin);
+        const width = Math.max(4, pos(day.tempMax) - left);
         const hours = isOpen
           ? hourly.filter((h) => dayKey(h.time, tz) === day.date && isThreeHourSlot(h.time, tz))
           : [];
+        const panelId = `day-${day.date}`;
 
         return (
           <li key={day.date}>
@@ -50,132 +52,147 @@ export default function WeeklyForecast({ days, hourly, tz, units, theme }: Weekl
               type="button"
               onClick={() => setExpanded(isOpen ? null : day.date)}
               aria-expanded={isOpen}
-              className="flex w-full items-center gap-2 rounded-2xl px-1 py-2.5 text-left transition-colors hover:bg-slate-900/4 sm:gap-3 sm:px-2 dark:hover:bg-white/6"
+              aria-controls={panelId}
+              className="grid w-full grid-cols-[4.75rem_2.75rem_minmax(0,1fr)_1rem] items-center gap-x-3 rounded-xl px-2 py-2.5 text-left transition-colors hover:bg-subtle sm:grid-cols-[6.5rem_2.75rem_minmax(0,1fr)_minmax(9rem,15rem)_1rem] sm:gap-x-4"
             >
-              <div className="w-16 shrink-0 sm:w-24">
-                <p className="text-sm font-semibold text-slate-800 capitalize dark:text-slate-100">
+              <span className="min-w-0">
+                <span className="block truncate text-[15px] font-semibold text-ink capitalize">
                   {index === 0
                     ? t.common.today
                     : index === 1
                       ? t.common.tomorrow
                       : formatWeekday(day.time, tz, locale, "short")}
-                </p>
-                <p className="text-[0.68rem] text-slate-500 dark:text-slate-400">
-                  {formatDayMonth(day.time, tz, locale)}
-                </p>
-              </div>
+                </span>
+                <span className="block text-xs text-ink-3">{formatDayMonth(day.time, tz, locale)}</span>
+              </span>
 
-              <WeatherIcon
-                code={day.code}
-                className="h-9 w-9 shrink-0 sm:h-10 sm:w-10"
-                animated={false}
-                title={condition}
-              />
+              <span className="flex flex-col items-center">
+                <WeatherIcon code={day.code} className="h-9 w-9" animated={false} title={condition} />
+                <span
+                  className={`tabular -mt-0.5 h-4 text-[11px] leading-4 font-semibold ${
+                    pop !== null && pop >= 20 ? "text-rain" : "text-transparent"
+                  }`}
+                >
+                  {pop !== null && pop >= 20 ? `${pop}%` : "·"}
+                </span>
+              </span>
 
-              <div className="hidden min-w-0 flex-1 sm:block">
-                <p className="truncate text-sm font-medium text-slate-700 dark:text-slate-200">
-                  {condition}
-                </p>
-                <p className="tabular flex items-center gap-3 text-[0.7rem] text-slate-500 dark:text-slate-400">
-                  <span className="inline-flex items-center gap-1">
-                    <Droplets className="h-3 w-3" aria-hidden="true" />
-                    {day.pop === null ? "—" : `${Math.round(day.pop * 100)}%`}
-                  </span>
+              <span className="hidden min-w-0 sm:block">
+                <span className="block truncate text-sm text-ink-2">{condition}</span>
+                <span className="tabular mt-0.5 flex items-center gap-3 text-xs text-ink-3">
                   <span className="inline-flex items-center gap-1">
                     <Wind className="h-3 w-3" aria-hidden="true" />
                     {Math.round(convertSpeed(day.windMax, units))} {speedUnit(units)}
                   </span>
-                </p>
-              </div>
+                  {day.precipitation >= 0.1 && (
+                    <span className="inline-flex items-center gap-1">
+                      <CloudRain className="h-3 w-3" aria-hidden="true" />
+                      {day.precipitation.toFixed(1)} mm
+                    </span>
+                  )}
+                </span>
+              </span>
 
-              {/* Temperature range within the period */}
-              <div className="flex flex-1 items-center gap-2 sm:max-w-47.5 sm:flex-none">
-                <span className="tabular w-9 shrink-0 text-right text-xs text-slate-500 dark:text-slate-400">
+              {/* Range within the period */}
+              <span className="col-start-3 flex items-center gap-2.5 sm:col-start-auto">
+                <span className="tabular w-9 shrink-0 text-right text-sm text-ink-3">
                   {formatTemp(day.tempMin, units)}
                 </span>
-                <span className="relative h-1.5 flex-1 overflow-hidden rounded-full bg-slate-900/10 dark:bg-white/10">
+                <span className="relative h-1.5 flex-1 rounded-full bg-subtle dark:bg-line">
                   <span
                     className="absolute inset-y-0 rounded-full"
-                    style={{
-                      left: `${left}%`,
-                      width: `${Math.max(6, width)}%`,
-                      background: `linear-gradient(90deg, #38bdf8, ${theme.accent}, #fb923c)`,
-                    }}
+                    style={{ left: `${left}%`, width: `${width}%`, background: tempGradient(day.tempMin, day.tempMax) }}
                   />
+                  {index === 0 && nowTemp !== undefined && (
+                    <span
+                      className="absolute top-1/2 h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-surface"
+                      style={{
+                        left: `${Math.min(100, Math.max(0, pos(nowTemp)))}%`,
+                        backgroundColor: tempColor(nowTemp),
+                      }}
+                      aria-hidden="true"
+                    />
+                  )}
                 </span>
-                <span className="tabular w-9 shrink-0 text-sm font-bold text-slate-800 dark:text-slate-100">
+                <span className="tabular w-9 shrink-0 text-sm font-semibold text-ink">
                   {formatTemp(day.tempMax, units)}
                 </span>
-              </div>
+              </span>
 
               <ChevronDown
-                className={`h-4 w-4 shrink-0 text-slate-400 transition-transform ${isOpen ? "rotate-180" : ""}`}
+                className={`h-4 w-4 shrink-0 text-ink-3 transition-transform duration-300 ${isOpen ? "rotate-180" : ""}`}
                 aria-hidden="true"
               />
             </button>
 
             {isOpen && (
-              <div className="animate-rise pb-3">
-                <div className="mb-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
+              <div id={panelId} className="animate-enter px-2 pt-1 pb-4">
+                <p className="mb-3 text-sm text-ink-2 sm:hidden">{condition}</p>
+                <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-xl bg-line ring-1 ring-line sm:grid-cols-4">
                   <MiniStat
+                    icon={<CloudRain className="h-3.5 w-3.5" aria-hidden="true" />}
                     label={t.common.precipitation}
                     value={`${day.precipitation.toFixed(1)} mm`}
-                    icon={<CloudRain className="h-3.5 w-3.5" aria-hidden="true" />}
                   />
                   <MiniStat
-                    label={t.common.rainChance}
-                    value={day.pop === null ? "—" : `${Math.round(day.pop * 100)}%`}
                     icon={<Droplets className="h-3.5 w-3.5" aria-hidden="true" />}
+                    label={t.common.rainChance}
+                    value={pop === null ? "—" : `${pop}%`}
                   />
                   <MiniStat
+                    icon={<Wind className="h-3.5 w-3.5" aria-hidden="true" />}
                     label={t.daily.maxWind}
                     value={`${Math.round(convertSpeed(day.windMax, units))} ${speedUnit(units)} ${t.highlights.compass[compassIndex(day.windDir)]}`}
-                    icon={<Wind className="h-3.5 w-3.5" aria-hidden="true" />}
                   />
                   <MiniStat
+                    icon={<Sun className="h-3.5 w-3.5" aria-hidden="true" />}
                     label={t.daily.uvMax}
                     value={day.uvMax === null ? "—" : String(Math.round(day.uvMax))}
-                    icon={<Sun className="h-3.5 w-3.5" aria-hidden="true" />}
                   />
                   <MiniStat
+                    icon={<Sunrise className="h-3.5 w-3.5" aria-hidden="true" />}
                     label={t.common.sunrise}
                     value={day.sunrise === null ? "—" : formatTime(day.sunrise, tz, locale)}
                   />
                   <MiniStat
+                    icon={<Sunset className="h-3.5 w-3.5" aria-hidden="true" />}
                     label={t.common.sunset}
                     value={day.sunset === null ? "—" : formatTime(day.sunset, tz, locale)}
                   />
-                  <MiniStat label={t.common.daylight} value={formatDuration(day.daylight / 60)} />
-                  {day.sunshine !== null && (
-                    <MiniStat label={t.common.sunshine} value={formatDuration(day.sunshine / 60)} />
-                  )}
-                </div>
+                  <MiniStat
+                    icon={<Timer className="h-3.5 w-3.5" aria-hidden="true" />}
+                    label={t.common.daylight}
+                    value={formatDuration(day.daylight / 60)}
+                  />
+                  <MiniStat
+                    icon={<Sun className="h-3.5 w-3.5" aria-hidden="true" />}
+                    label={t.common.sunshine}
+                    value={day.sunshine === null ? "—" : formatDuration(day.sunshine / 60)}
+                  />
+                </dl>
 
                 {hours.length > 0 && (
-                  <div className="scroll-strip flex gap-2">
+                  <ol className="scroller mt-3 flex gap-2">
                     {hours.map((item) => (
-                      <div
+                      <li
                         key={item.time}
-                        className="glass-soft flex w-18.5 shrink-0 flex-col items-center rounded-xl px-1.5 py-2 text-center"
+                        className="flex w-16 shrink-0 flex-col items-center rounded-xl bg-subtle px-1 py-2 text-center"
                       >
-                        <span className="text-[0.65rem] font-semibold text-slate-600 dark:text-slate-300">
-                          {formatHour(item.time, tz, locale)}
-                        </span>
+                        <span className="tabular text-xs text-ink-3">{formatHour(item.time, tz, locale)}</span>
                         <WeatherIcon
                           code={item.code}
                           night={!item.isDay}
-                          className="my-0.5 h-8 w-8"
+                          className="my-1 h-8 w-8"
                           animated={false}
+                          title={describe(t, item.code)}
                         />
-                        <span className="tabular text-sm font-bold text-slate-800 dark:text-slate-100">
-                          {formatTemp(item.temp, units)}
-                        </span>
-                        <span className="tabular text-[0.62rem] text-sky-600 dark:text-sky-300">
+                        <span className="tabular text-sm font-semibold text-ink">{formatTemp(item.temp, units)}</span>
+                        <span className="tabular text-[11px] text-rain">
                           {item.pop === null ? "—" : `${Math.round(item.pop * 100)}%`}
                         </span>
-                      </div>
+                      </li>
                     ))}
-                  </div>
+                  </ol>
                 )}
               </div>
             )}
@@ -186,24 +203,14 @@ export default function WeeklyForecast({ days, hourly, tz, units, theme }: Weekl
   );
 }
 
-function MiniStat({
-  label,
-  value,
-  icon,
-}: {
-  label: string;
-  value: string;
-  icon?: React.ReactNode;
-}) {
+function MiniStat({ label, value, icon }: { label: string; value: string; icon?: React.ReactNode }) {
   return (
-    <div className="glass-soft rounded-xl px-3 py-2">
-      <p className="flex items-center gap-1 text-[0.62rem] font-medium tracking-wide text-slate-500 uppercase dark:text-slate-400">
+    <div className="bg-surface px-3 py-2.5">
+      <dt className="flex items-center gap-1.5 text-xs text-ink-3">
         {icon}
         {label}
-      </p>
-      <p className="tabular text-sm font-semibold text-slate-800 dark:text-slate-100">
-        {value}
-      </p>
+      </dt>
+      <dd className="tabular mt-0.5 text-sm font-semibold text-ink">{value}</dd>
     </div>
   );
 }

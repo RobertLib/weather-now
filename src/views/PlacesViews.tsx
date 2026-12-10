@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { ChevronRight } from "lucide-react";
 import { Locale } from "@/i18n/config";
 import { describe, getDictionary } from "@/i18n";
 import {
@@ -15,17 +16,17 @@ import {
 import { countryPath, homePath, placePath, worldPath } from "@/lib/routes";
 import { pageMetadata } from "@/lib/seo";
 import { getSnapshots } from "@/lib/server-data";
-import { DEFAULT_THEME } from "@/lib/conditions";
-import WeatherBackground from "@/components/WeatherBackground";
+import { tempColor } from "@/lib/palette";
 import Breadcrumbs from "@/components/Breadcrumbs";
 import WeatherIcon from "@/components/WeatherIcon";
-import SearchBar from "@/components/SearchBar";
 import { Temp } from "@/components/Units";
-import { UnitToggle } from "@/components/Toggles";
 
 function collator(locale: Locale) {
   return new Intl.Collator(locale === "cs" ? "cs" : "en");
 }
+
+const h1Class = "text-[2rem] leading-[1.1] font-semibold tracking-[-0.035em] text-balance text-ink sm:text-[2.75rem]";
+const leadClass = "mt-3 max-w-3xl text-[15px] leading-7 text-pretty text-ink-2 sm:text-base";
 
 /* ------------------------------------------------------------------ world */
 
@@ -50,42 +51,62 @@ export function WorldView({ locale }: { locale: Locale }) {
   })).filter((g) => g.countries.length);
 
   return (
-    <>
-      <WeatherBackground theme={DEFAULT_THEME} />
-      <div className="mx-auto max-w-5xl space-y-5 px-3 pt-5 pb-12 sm:px-4 sm:pt-7">
-        <div>
-          <Breadcrumbs
-            crumbs={[
-              { name: t.common.home, path: homePath(locale) },
-              { name: t.common.world, path: worldPath(locale) },
-            ]}
-            label={t.common.breadcrumb}
-          />
-          <h1 className="font-display text-3xl font-extrabold tracking-tight text-white drop-shadow-md sm:text-4xl">
-            {t.world.h1}
-          </h1>
-          <p className="mt-2 text-sm text-white/85 sm:text-base">{t.world.lead(PLACES.length, COUNTRIES.length)}</p>
-        </div>
-        <SearchBar />
-        {byContinent.map((group) => (
-          <section key={group.code} className="glass animate-rise rounded-3xl p-4 text-slate-800 sm:p-6 dark:text-slate-100">
-            <h2 className="font-display mb-3 text-lg font-semibold">{t.continents[group.code]}</h2>
-            <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-4">
-              {group.countries.map((c) => (
-                <li key={c.cc}>
-                  <Link href={countryPath(locale, c)} className="glass-soft block rounded-xl px-3 py-2 hover:-translate-y-0.5">
-                    <span className="block truncate text-sm font-semibold">{c[locale]}</span>
-                    <span className="text-[0.7rem] text-slate-500 dark:text-slate-400">
-                      {t.world.cities(placesIn(c.cc).length)}
-                    </span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </section>
-        ))}
+    <div className="mx-auto max-w-6xl space-y-6 px-4 pt-5 pb-16 sm:px-6 sm:pt-8">
+      <div className="space-y-5">
+        <Breadcrumbs
+          crumbs={[
+            { name: t.common.home, path: homePath(locale) },
+            { name: t.common.world, path: worldPath(locale) },
+          ]}
+          label={t.common.breadcrumb}
+        />
+        <header>
+          <h1 className={h1Class}>{t.world.h1}</h1>
+          <p className={leadClass}>{t.world.lead(PLACES.length, COUNTRIES.length)}</p>
+        </header>
+        {/* Jump links: the continents are long lists on a phone. */}
+        <nav aria-label={t.common.world} className="scroller -mx-4 flex gap-1.5 overflow-x-auto px-4 sm:mx-0 sm:flex-wrap sm:px-0">
+          {byContinent.map((group) => (
+            <a
+              key={group.code}
+              href={`#${group.code.toLowerCase()}`}
+              className="inline-flex h-8 shrink-0 items-center rounded-full border border-line bg-surface px-3 text-[13px] font-medium text-ink-2 transition-colors hover:border-line-strong hover:text-ink"
+            >
+              {t.continents[group.code]}
+            </a>
+          ))}
+        </nav>
       </div>
-    </>
+      {byContinent.map((group) => (
+        <section key={group.code} id={group.code.toLowerCase()} aria-labelledby={`${group.code}-title`} className="scroll-mt-24">
+          <h2 id={`${group.code}-title`} className="mb-3 flex items-baseline gap-2 text-lg font-semibold tracking-tight text-ink">
+            {t.continents[group.code]}
+            <span className="text-sm font-normal text-ink-3" aria-hidden="true">{group.countries.length}</span>
+          </h2>
+          {/* Hairlines drawn by each cell's 1px ring, so a short last row
+              leaves blank surface rather than grey gaps. */}
+          <ul className="card grid grid-cols-1 gap-px overflow-hidden p-0 sm:grid-cols-2 lg:grid-cols-4">
+            {group.countries.map((c) => (
+              <li key={c.cc} className="bg-surface shadow-[0_0_0_1px_var(--color-line)]">
+                <Link
+                  href={countryPath(locale, c)}
+                  className="group flex h-full items-center justify-between gap-3 px-4 py-3 transition-colors hover:bg-subtle"
+                >
+                  <span className="min-w-0">
+                    <span className="block truncate text-sm font-medium text-ink">{c[locale]}</span>
+                    <span className="block text-xs text-ink-3">{t.world.cities(placesIn(c.cc).length)}</span>
+                  </span>
+                  <ChevronRight
+                    className="h-4 w-4 shrink-0 text-line-strong transition-colors group-hover:text-ink-3"
+                    aria-hidden="true"
+                  />
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
+    </div>
   );
 }
 
@@ -123,25 +144,19 @@ export async function CountryView({ locale, slug }: { locale: Locale; slug: stri
   const name = country[locale];
 
   return (
-    <>
-      <WeatherBackground theme={DEFAULT_THEME} />
-      <div className="mx-auto max-w-5xl space-y-5 px-3 pt-5 pb-12 sm:px-4 sm:pt-7">
-        <div>
-          <Breadcrumbs
-            crumbs={[
-              { name: t.common.home, path: homePath(locale) },
-              { name: t.common.world, path: worldPath(locale) },
-              { name, path: countryPath(locale, country) },
-            ]}
-            label={t.common.breadcrumb}
-          />
-          <div className="flex flex-wrap items-end justify-between gap-3">
-            <h1 className="font-display text-3xl font-extrabold tracking-tight text-white drop-shadow-md sm:text-4xl">
-              {t.country.h1(name)}
-            </h1>
-            <UnitToggle />
-          </div>
-          <p className="mt-2 max-w-3xl text-sm text-white/90 sm:text-base">
+    <div className="mx-auto max-w-6xl space-y-6 px-4 pt-5 pb-16 sm:px-6 sm:pt-8">
+      <div className="space-y-5">
+        <Breadcrumbs
+          crumbs={[
+            { name: t.common.home, path: homePath(locale) },
+            { name: t.common.world, path: worldPath(locale) },
+            { name, path: countryPath(locale, country) },
+          ]}
+          label={t.common.breadcrumb}
+        />
+        <header>
+          <h1 className={h1Class}>{t.country.h1(name)}</h1>
+          <p className={leadClass}>
             {t.country.lead(name, places.length)}{" "}
             {warmest && warmest !== coldest && (
               <>
@@ -150,38 +165,44 @@ export async function CountryView({ locale, slug }: { locale: Locale; slug: stri
               </>
             )}
           </p>
-        </div>
-        <SearchBar />
-        <section className="glass animate-rise rounded-3xl p-3 text-slate-800 sm:p-5 dark:text-slate-100">
-          <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2 md:grid-cols-3">
-            {alphabetical.map(({ place, snap }) => (
-              <li key={place.id}>
-                <Link
-                  href={placePath(locale, country, place)}
-                  className="glass-soft flex items-center justify-between gap-3 rounded-xl px-3 py-2 transition-transform hover:-translate-y-0.5"
-                >
-                  <span className="min-w-0">
-                    <span className="block truncate text-sm font-semibold">{place[locale]}</span>
-                    {placeRegion(place, locale) && (
-                      <span className="block truncate text-[0.7rem] text-slate-500 dark:text-slate-400">
-                        {placeRegion(place, locale)}
-                      </span>
-                    )}
-                  </span>
-                  {snap && (
-                    <span className="flex shrink-0 items-center gap-1.5" title={describe(t, snap.code)}>
-                      <WeatherIcon code={snap.code} night={!snap.isDay} className="h-7 w-7" animated={false} />
-                      <span className="tabular text-base font-bold">
-                        <Temp c={snap.temp} />
-                      </span>
-                    </span>
-                  )}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </section>
+        </header>
       </div>
-    </>
+      <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        {alphabetical.map(({ place, snap }) => {
+          const region = placeRegion(place, locale);
+          return (
+            <li key={place.id}>
+              <Link
+                href={placePath(locale, country, place)}
+                className="group card relative flex items-center justify-between gap-3 overflow-hidden py-3 pr-4 pl-5 transition-[border-color,box-shadow] hover:border-line-strong hover:elev-2"
+              >
+                {snap && (
+                  <span
+                    aria-hidden="true"
+                    className="absolute inset-y-0 left-0 w-1"
+                    style={{ background: tempColor(snap.temp) }}
+                  />
+                )}
+                <span className="min-w-0">
+                  <span className="block truncate font-medium text-ink">{place[locale]}</span>
+                  <span className="block truncate text-xs text-ink-3">
+                    {snap ? describe(t, snap.code) : region}
+                    {snap && region ? ` · ${region}` : ""}
+                  </span>
+                </span>
+                {snap && (
+                  <span className="flex shrink-0 items-center gap-2">
+                    <WeatherIcon code={snap.code} night={!snap.isDay} className="h-8 w-8" animated={false} />
+                    <span className="tabular w-11 text-right text-xl font-light tracking-tight text-ink">
+                      <Temp c={snap.temp} />
+                    </span>
+                  </span>
+                )}
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
   );
 }

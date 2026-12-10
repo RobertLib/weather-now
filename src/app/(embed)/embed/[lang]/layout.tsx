@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { DEFAULT_LOCALE, isLocale } from "@/i18n/config";
 import { SITE_URL } from "@/lib/routes";
-import { geistSans, outfit } from "@/app/fonts";
+import { inter } from "@/app/fonts";
 import WeatherIconDefs from "@/components/WeatherIconDefs";
 import "@/app/globals.css";
 
@@ -27,7 +27,7 @@ export default async function EmbedLayout({
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
       </head>
-      <body className={`${geistSans.variable} ${outfit.variable} bg-transparent font-sans antialiased`}>
+      <body className={`${inter.variable} bg-transparent font-sans antialiased`}>
         <WeatherIconDefs />
         {children}
       </body>

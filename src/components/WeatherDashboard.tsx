@@ -1,30 +1,24 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { CalendarDays, Clock, LineChart } from "lucide-react";
+import { ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import Link from "next/link";
+import { ArrowRight, CalendarDays, Clock } from "lucide-react";
 import { AirQuality, Forecast, PlaceRef } from "@/types/weather";
-import {
-  WeatherApiError,
-  fetchAirQuality,
-  fetchForecast,
-  upcomingDays,
-  upcomingHours,
-} from "@/lib/openmeteo";
-import { conditionKind, skyTheme } from "@/lib/conditions";
+import { WeatherApiError, fetchAirQuality, fetchForecast, upcomingDays, upcomingHours } from "@/lib/openmeteo";
+import { DEFAULT_THEME, themeForCode } from "@/lib/conditions";
 import { formatSpeed, formatTemp, formatTempDelta } from "@/lib/units";
 import { daylightInfo } from "@/lib/astro";
 import { formatHour } from "@/lib/datetime";
 import { activityScores, buildInsights } from "@/lib/insights";
+import { viewPathFrom } from "@/lib/routes";
 import { useLocalStorage } from "@/hooks/useLocalStorage";
 import { useNow } from "@/hooks/useNow";
 import { useUnits } from "@/hooks/useUnits";
 import { useI18n } from "@/i18n/client";
 import { Dictionary, describe } from "@/i18n";
-import WeatherBackground from "./WeatherBackground";
 import CurrentWeatherCard from "./CurrentWeatherCard";
 import HighlightsGrid from "./HighlightsGrid";
 import HourlyForecast from "./HourlyForecast";
-import TempChart from "./TempChart";
 import WeeklyForecast from "./WeeklyForecast";
 import SunMoonCard from "./SunMoonCard";
 import AirQualityCard from "./AirQualityCard";
@@ -32,7 +26,7 @@ import InsightsCard from "./InsightsCard";
 import ActivityCard from "./ActivityCard";
 import WeatherSkeleton from "./WeatherSkeleton";
 import ErrorMessage from "./ErrorMessage";
-import Panel from "./Panel";
+import Card from "./Card";
 import { favoriteId } from "@/lib/favorites";
 import { MAX_FAVORITES, useFavorites } from "./FavoritesBar";
 
@@ -52,8 +46,8 @@ interface WeatherDashboardProps {
   place: PlaceRef;
   initialForecast?: Forecast | null;
   initialAir?: AirQuality | null;
-  /** Paint the sky backdrop from the current conditions. */
-  paintBackground?: boolean;
+  /** Server-rendered prose, shown in its own card under the hourly forecast. */
+  summary?: ReactNode;
 }
 
 /**
@@ -65,7 +59,7 @@ export default function WeatherDashboard({
   place,
   initialForecast = null,
   initialAir = null,
-  paintBackground = true,
+  summary,
 }: WeatherDashboardProps) {
   const { t, locale } = useI18n();
   const [units] = useUnits();
@@ -171,45 +165,29 @@ export default function WeatherDashboard({
   }, [toast]);
 
   const clock = now || forecast?.fetchedAt || 0;
-  const hourly = useMemo(
-    () => (forecast ? upcomingHours(forecast, 48, clock) : []),
-    [forecast, clock]
-  );
+  const hourly = useMemo(() => (forecast ? upcomingHours(forecast, 48, clock) : []), [forecast, clock]);
   const days = useMemo(() => (forecast ? upcomingDays(forecast, clock) : []), [forecast, clock]);
   const today = days[0];
 
   const theme = useMemo(
-    () =>
-      forecast
-        ? skyTheme(conditionKind(forecast.current.code), !forecast.current.isDay)
-        : skyTheme("partly", false),
+    () => (forecast ? themeForCode(forecast.current.code, forecast.current.isDay) : DEFAULT_THEME),
     [forecast]
   );
 
   const daylight = useMemo(
-    () =>
-      forecast && today
-        ? daylightInfo(Math.floor(clock / 1000) || forecast.current.time, today)
-        : null,
+    () => (forecast && today ? daylightInfo(Math.floor(clock / 1000) || forecast.current.time, today) : null),
     [forecast, today, clock]
   );
 
   const insights = useMemo(
     () =>
       forecast && hourly.length
-        ? buildInsights(
-            t,
-            forecast.current,
-            hourly,
-            today,
-            forecast.timezone,
-            {
-              hour: (unix) => formatHour(unix, forecast.timezone, locale),
-              temp: (c) => formatTemp(c, units),
-              tempDelta: (c) => formatTempDelta(c, units),
-              speed: (ms) => formatSpeed(ms, units),
-            }
-          )
+        ? buildInsights(t, forecast.current, hourly, today, forecast.timezone, {
+            hour: (unix) => formatHour(unix, forecast.timezone, locale),
+            temp: (c) => formatTemp(c, units),
+            tempDelta: (c) => formatTempDelta(c, units),
+            speed: (ms) => formatSpeed(ms, units),
+          })
         : [],
     [forecast, hourly, today, t, locale, units]
   );
@@ -249,11 +227,7 @@ export default function WeatherDashboard({
 
   const share = async () => {
     if (!forecast) return;
-    const text = t.current.shareText(
-      place.name,
-      formatTemp(forecast.current.temp, units),
-      describe(t, forecast.current.code)
-    );
+    const text = t.current.shareText(place.name, formatTemp(forecast.current.temp, units), describe(t, forecast.current.code));
     const url = place.path ? new URL(place.path, window.location.origin).href : window.location.href;
     if (navigator.share) {
       try {
@@ -273,9 +247,27 @@ export default function WeatherDashboard({
     }
   };
 
+  const moreLink = (view: "hourly" | "14-day", label: string) =>
+    place.path ? (
+      <Link
+        href={viewPathFrom(locale, place.path, view)}
+        className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[13px] font-medium text-accent transition-colors hover:bg-accent-soft"
+      >
+        {label}
+        <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+      </Link>
+    ) : undefined;
+
   return (
     <>
-      {paintBackground && <WeatherBackground theme={theme} />}
+      {/* Ambient light from the current sky, behind the top of the page. */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[38rem] opacity-[0.14] transition-[background] duration-700 dark:opacity-[0.22]"
+        style={{
+          background: `radial-gradient(60% 70% at 50% 0%, ${theme.stops[1]} 0%, transparent 100%)`,
+        }}
+      />
 
       <div className="space-y-4 sm:space-y-5">
         {error && <ErrorMessage message={error} onClose={() => setError(null)} onRetry={load} />}
@@ -302,47 +294,49 @@ export default function WeatherDashboard({
             />
 
             {hourly.length > 0 && (
-              <Panel
+              <Card
                 title={t.hourly.title}
                 subtitle={t.hourly.subtitle}
                 icon={<Clock className="h-4 w-4" aria-hidden="true" />}
+                action={moreLink("hourly", t.dashboard.moreHours)}
+                delay={1}
               >
-                <HourlyForecast
-                  items={hourly.slice(0, 24)}
-                  tz={forecast.timezone}
-                  units={units}
-                  theme={theme}
-                  now={now}
-                />
-              </Panel>
+                <HourlyForecast items={hourly.slice(0, 24)} tz={forecast.timezone} units={units} now={now} />
+              </Card>
             )}
 
-            {hourly.length > 1 && (
-              <Panel
-                title={t.chart.title}
-                subtitle={t.chart.subtitle}
-                icon={<LineChart className="h-4 w-4" aria-hidden="true" />}
-              >
-                <TempChart items={hourly} tz={forecast.timezone} units={units} theme={theme} step={3} />
-              </Panel>
-            )}
+            {summary}
 
-            <section aria-label={t.highlights.aria}>
-              <HighlightsGrid
-                current={forecast.current}
-                hourly={hourly}
-                theme={theme}
-                units={units}
-                uvMax={today?.uvMax ?? null}
-              />
-            </section>
-
-            <div className="grid gap-4 sm:gap-5 md:grid-cols-2">
-              {insights.length > 0 && <InsightsCard insights={insights} />}
-              {activities.length > 0 && <ActivityCard scores={activities} />}
+            <div className="grid items-start gap-4 sm:gap-5 lg:grid-cols-3">
+              {days.length > 0 && (
+                <Card
+                  title={t.daily.title}
+                  subtitle={t.daily.subtitle(days.length)}
+                  icon={<CalendarDays className="h-4 w-4" aria-hidden="true" />}
+                  action={moreLink("14-day", t.dashboard.moreDays)}
+                  className="lg:col-span-2"
+                  delay={2}
+                >
+                  <WeeklyForecast
+                    days={days}
+                    hourly={forecast.hourly}
+                    tz={forecast.timezone}
+                    units={units}
+                    nowTemp={forecast.current.temp}
+                  />
+                </Card>
+              )}
+              <div className="space-y-4 sm:space-y-5">
+                {insights.length > 0 && <InsightsCard insights={insights} delay={3} />}
+                {activities.length > 0 && <ActivityCard scores={activities} delay={4} />}
+              </div>
             </div>
 
-            <div className="grid gap-4 sm:gap-5 md:grid-cols-2">
+            <section aria-label={t.highlights.aria}>
+              <HighlightsGrid current={forecast.current} hourly={hourly} units={units} uvMax={today?.uvMax ?? null} />
+            </section>
+
+            <div className="grid items-start gap-4 sm:gap-5 md:grid-cols-2">
               {today && daylight && (
                 <SunMoonCard
                   sunrise={today.sunrise}
@@ -350,32 +344,15 @@ export default function WeatherDashboard({
                   time={forecast.current.time}
                   tz={forecast.timezone}
                   daylight={daylight}
-                  theme={theme}
                   southern={forecast.lat < 0}
                 />
               )}
               {air && <AirQualityCard air={air} />}
             </div>
 
-            {days.length > 0 && (
-              <Panel
-                title={t.daily.title}
-                subtitle={t.daily.subtitle(days.length)}
-                icon={<CalendarDays className="h-4 w-4" aria-hidden="true" />}
-              >
-                <WeeklyForecast
-                  days={days}
-                  hourly={forecast.hourly}
-                  tz={forecast.timezone}
-                  units={units}
-                  theme={theme}
-                />
-              </Panel>
-            )}
-
-            <p className="px-1 text-center text-xs text-white/60">
+            <p className="px-1 text-center text-xs text-ink-3">
               {t.dashboard.footnote}{" "}
-              <kbd className="rounded border border-white/30 bg-white/15 px-1.5 py-0.5 font-mono text-[0.65rem]">
+              <kbd className="rounded-md border border-line bg-surface px-1.5 py-0.5 font-sans text-[11px] font-medium text-ink-2">
                 /
               </kbd>{" "}
               {t.dashboard.footnoteKey}
@@ -389,10 +366,10 @@ export default function WeatherDashboard({
       <div
         role="status"
         aria-live="polite"
-        className="pointer-events-none fixed bottom-5 left-1/2 z-50 w-max max-w-[calc(100vw-2rem)] -translate-x-1/2"
+        className="pointer-events-none fixed bottom-6 left-1/2 z-50 w-max max-w-[calc(100vw-2rem)] -translate-x-1/2"
       >
         {toast && (
-          <div className="animate-pop rounded-full bg-slate-900/90 px-4 py-2 text-center text-sm font-medium text-white shadow-2xl backdrop-blur-md dark:bg-white/90 dark:text-slate-900">
+          <div className="animate-pop rounded-full bg-ink px-4 py-2.5 text-center text-sm font-medium text-canvas elev-2">
             {toast}
           </div>
         )}

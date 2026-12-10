@@ -151,6 +151,9 @@ const en = {
     about: "About",
     language: "Language",
     switchTo: "Česky",
+    menu: "Menu",
+    closeMenu: "Close menu",
+    skip: "Skip to content",
   },
 
   footer: {
@@ -238,6 +241,9 @@ const en = {
     noMatch: "No match yet — keep typing the city name.",
     searching: "Searching…",
     yourLocation: "Your location",
+    open: "Search for a city",
+    close: "Close search",
+    hint: "to search",
   },
 
   favorites: {
@@ -419,6 +425,8 @@ const en = {
   dashboard: {
     footnote: "Data from Open-Meteo · refreshes automatically every 10 minutes · press",
     footnoteKey: "to search",
+    moreHours: "48-hour forecast",
+    moreDays: "Day-by-day table",
   },
 
   /** WMO weather interpretation codes. */
@@ -566,6 +574,7 @@ const en = {
       month: (n: string, m: number) => `${n} weather in ${MONTHS[m]}`,
     },
     faqTitle: "Frequently asked questions",
+    summary: "Forecast summary",
     nearby: "Weather nearby",
     moreIn: (country: string) => `All places in ${country}`,
     climateTeaser: "Climate at a glance",

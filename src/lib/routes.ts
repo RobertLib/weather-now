@@ -143,6 +143,11 @@ export function placePath(
     : viewPath;
 }
 
+/** A view of a city from its overview path, e.g. `/weather/czechia/prague` → `…/hourly`. */
+export function viewPathFrom(locale: Locale, overviewPath: string, view: Exclude<CityView, "overview">): string {
+  return `${overviewPath}/${SEGMENTS[locale].views[view]}`;
+}
+
 export function embedPath(
   locale: Locale,
   country: Sluggable,

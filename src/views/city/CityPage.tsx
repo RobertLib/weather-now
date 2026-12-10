@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { FileText } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Locale } from "@/i18n/config";
@@ -11,7 +12,7 @@ import { climateDatasetSchema, placePageSchema } from "@/lib/schema";
 import { getAirQuality, getForecast, renderTime } from "@/lib/server-data";
 import { slimForecast, upcomingDays, upcomingHours } from "@/lib/openmeteo";
 import { overviewFacts, weekFacts } from "@/lib/facts";
-import { DEFAULT_THEME, conditionKind, skyTheme } from "@/lib/conditions";
+import { tempGradient } from "@/lib/palette";
 import {
   CLIMATE_PERIOD,
   MonthNormals,
@@ -44,6 +45,7 @@ import AirQualityCard from "@/components/AirQualityCard";
 import WeatherIcon from "@/components/WeatherIcon";
 import HourlyChart from "@/components/HourlyChart";
 import Faq from "@/components/Faq";
+import Card from "@/components/Card";
 import JsonLd from "@/components/JsonLd";
 import { Speed, Temp } from "@/components/Units";
 import ClimateChart from "./ClimateChart";
@@ -178,12 +180,6 @@ function rangeProse(locale: Locale, name: string, tz: string, days: DailyPoint[]
     wetDays: week.wetDays,
     trend: week.trend,
   };
-}
-
-function themeOf(forecast: Forecast | null) {
-  return forecast
-    ? skyTheme(conditionKind(forecast.current.code), !forecast.current.isDay)
-    : DEFAULT_THEME;
 }
 
 function climateProseInput(name: string, months: MonthNormals[]) {
@@ -344,15 +340,22 @@ export async function CityPage({ locale, params }: { locale: Locale; params: Cit
   if (view === "overview") {
     const prose = forecast ? overviewProse(t, locale, name, forecast) : null;
     return (
-      <CityFrame
-        {...frame}
-        h1={t.city.h1.overview(name)}
-        lead={prose ? t.prose.overview(prose) : t.city.dataUnavailable}
-        // The live dashboard paints the sky from the current conditions.
-        theme={null}
-      >
+      // The summary prose sits under the live forecast rather than above it,
+      // so the current conditions are the first thing on screen.
+      <CityFrame {...frame} h1={t.city.h1.overview(name)} lead={prose ? undefined : t.city.dataUnavailable}>
         <JsonLd data={pageSchema} />
-        <WeatherDashboard place={placeRef} initialForecast={forecast && slimForecast(forecast)} initialAir={air} />
+        <WeatherDashboard
+          place={placeRef}
+          initialForecast={forecast && slimForecast(forecast)}
+          initialAir={air}
+          summary={
+            prose && (
+              <Card title={t.city.summary} icon={<FileText className="h-4 w-4" aria-hidden="true" />}>
+                <p className="max-w-4xl text-[15px] leading-7 text-pretty text-ink-2">{t.prose.overview(prose)}</p>
+              </Card>
+            )
+          }
+        />
         {climate && <ClimateTeaser locale={locale} place={place} country={country} months={climate} />}
         {prose && <Faq title={t.city.faqTitle} items={t.faq.overview(prose)} />}
       </CityFrame>
@@ -370,7 +373,6 @@ export async function CityPage({ locale, params }: { locale: Locale; params: Cit
         {...frame}
         h1={t.city.h1.tomorrow(name)}
         lead={day ? t.prose.tomorrow(name, brief(t, locale, tz, day), sunLine(day, tz, locale)) : t.city.viewUnavailable}
-        theme={themeOf(data)}
       >
         <JsonLd data={pageSchema} />
         {day && (
@@ -393,7 +395,7 @@ export async function CityPage({ locale, params }: { locale: Locale; params: Cit
             </Section>
             {hours.length > 1 && (
               <Section title={t.chart.title}>
-                <HourlyChart items={hours} tz={tz} theme={themeOf(data)} step={2} />
+                <HourlyChart items={hours} tz={tz} step={2} />
               </Section>
             )}
             <Section title={t.views.hourByHour}>
@@ -420,16 +422,15 @@ export async function CityPage({ locale, params }: { locale: Locale; params: Cit
             ? t.prose.hourly(name, hours.length, Math.min(...temps), Math.max(...temps), hours.filter((h) => (h.pop ?? 0) >= 0.4).length)
             : t.city.viewUnavailable
         }
-        theme={themeOf(data)}
       >
         <JsonLd data={pageSchema} />
         {hours.length > 1 && (
           <Section title={t.chart.title}>
-            <HourlyChart items={hours} tz={tz} theme={themeOf(data)} step={3} />
+            <HourlyChart items={hours} tz={tz} step={3} />
           </Section>
         )}
         {hours.length > 0 && (
-          <Section title={t.views.next48} aside={<span className="text-xs text-slate-500 dark:text-slate-400"><span className="mr-1 inline-block h-2.5 w-2.5 rounded-sm bg-sky-400/40 align-middle" />{t.tables.wetHint}</span>}>
+          <Section title={t.views.next48} aside={<span className="inline-flex items-center gap-1.5 text-xs text-ink-3"><span className="h-2.5 w-2.5 rounded-sm bg-rain/25" />{t.tables.wetHint}</span>}>
             <HourTable t={t} locale={locale} tz={tz} hours={hours} dayHeaders />
           </Section>
         )}
@@ -448,13 +449,12 @@ export async function CityPage({ locale, params }: { locale: Locale; params: Cit
         {...frame}
         h1={t.city.h1["14-day"](name)}
         lead={range ? t.prose.range(range) : t.city.viewUnavailable}
-        theme={themeOf(data)}
       >
         <JsonLd data={pageSchema} />
         {days.length > 0 && (
           <Section title={t.views.dailyTable}>
             <DayTable t={t} locale={locale} tz={tz} days={days} />
-            <p className="mt-3 text-xs text-slate-500 dark:text-slate-400">{t.prose.rangeNote}</p>
+            <p className="mt-4 text-xs leading-relaxed text-ink-3">{t.prose.rangeNote}</p>
           </Section>
         )}
         {range && <Faq title={t.city.faqTitle} items={t.faq.range(range)} />}
@@ -492,15 +492,15 @@ export async function CityPage({ locale, params }: { locale: Locale; params: Cit
         <JsonLd data={pageSchema} />
         {air && level !== null && (
           <>
-            <div className="grid gap-4 sm:gap-5 md:grid-cols-2">
+            <div className="grid items-start gap-4 sm:gap-5 md:grid-cols-2">
               <AirQualityCard air={air} />
               <Section title={t.views.aqiForecast}>
                 <ul className="space-y-2">
                   {air.days.map((d) => {
                     const l = d.europeanAqi === null ? null : aqiLevel(d.europeanAqi);
                     return (
-                      <li key={d.date} className="glass-soft flex items-center justify-between gap-3 rounded-xl px-3 py-2">
-                        <span className="text-sm font-semibold capitalize">{dayLabel(d.time, air.timezone, locale)}</span>
+                      <li key={d.date} className="flex items-center justify-between gap-3 rounded-xl bg-subtle px-3.5 py-2.5">
+                        <span className="text-sm font-medium text-ink capitalize">{dayLabel(d.time, air.timezone, locale)}</span>
                         {l !== null && (
                           <span className="rounded-full px-2.5 py-0.5 text-xs font-semibold" style={badgeStyle(AQI_COLORS[l])}>
                             {t.air.levels[l]} · {Math.round(d.europeanAqi!)}
@@ -530,7 +530,7 @@ export async function CityPage({ locale, params }: { locale: Locale; params: Cit
                         <td className={tdClass}>{p.value < 10 ? p.value.toFixed(1) : Math.round(p.value)} µg/m³</td>
                         <td className={tdClass}>
                           <span className="flex items-center gap-2.5">
-                            <span className="block h-1.5 w-32 shrink-0 overflow-hidden rounded-full bg-slate-900/10 dark:bg-white/10">
+                            <span className="block h-1.5 w-28 shrink-0 overflow-hidden rounded-full bg-line dark:bg-line-strong">
                               <span
                                 className="block h-full rounded-full"
                                 style={{
@@ -551,11 +551,11 @@ export async function CityPage({ locale, params }: { locale: Locale; params: Cit
             </Section>
 
             {pollen.length > 0 && (
-              <Section title={t.air.pollen} aside={<span className="text-xs text-slate-500 dark:text-slate-400">{t.views.pollenNote}</span>}>
+              <Section title={t.air.pollen} aside={<span className="text-xs text-ink-3">{t.views.pollenNote}</span>}>
                 <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3">
                   {pollen.map((p) => (
-                    <li key={p.type} className="glass-soft flex items-center justify-between rounded-xl px-3 py-2 text-sm">
-                      <span className="font-medium">{t.air.pollenTypes[p.type]}</span>
+                    <li key={p.type} className="flex items-center justify-between gap-2 rounded-xl bg-subtle px-3.5 py-2.5 text-sm">
+                      <span className="font-medium text-ink">{t.air.pollenTypes[p.type]}</span>
                       <span className="rounded-full px-2 py-0.5 text-xs font-semibold" style={badgeStyle(POLLEN_COLORS[p.level])}>
                         {t.air.pollenLevels[p.level]}
                       </span>
@@ -566,14 +566,14 @@ export async function CityPage({ locale, params }: { locale: Locale; params: Cit
             )}
 
             <Section title={t.views.aqiScale}>
-              <ul className="space-y-1.5 text-sm">
+              <ul className="space-y-3 text-sm leading-6 text-ink-2">
                 {t.air.levels.map((label, i) => (
                   <li key={label} className="flex items-start gap-3">
-                    <span className="mt-0.5 w-20 shrink-0 rounded-full px-2 py-0.5 text-center text-xs font-semibold" style={badgeStyle(AQI_COLORS[i])}>
+                    <span className="tabular mt-0.5 w-20 shrink-0 rounded-full px-2 py-0.5 text-center text-xs font-semibold" style={badgeStyle(AQI_COLORS[i])}>
                       {["0–20", "20–40", "40–60", "60–80", "80–100", "100+"][i]}
                     </span>
                     <span>
-                      <strong>{label}.</strong> {t.air.advice[i]}
+                      <strong className="font-semibold text-ink">{label}.</strong> {t.air.advice[i]}
                     </span>
                   </li>
                 ))}
@@ -633,7 +633,7 @@ export async function CityPage({ locale, params }: { locale: Locale; params: Cit
         </Section>
         <Section title={t.views.monthlyTable}>
           <ClimateTable t={t} locale={locale} place={place} country={country} months={months} />
-          <p className="mt-3 text-xs text-slate-500 dark:text-slate-400">
+          <p className="mt-4 text-xs leading-relaxed text-ink-3">
             {t.views.climateSource(
               climateCredits(place.id)
                 .map(({ provider, part }) =>
@@ -653,10 +653,11 @@ export async function CityPage({ locale, params }: { locale: Locale; params: Cit
                 <li key={i}>
                   <Link
                     href={placePath(locale, country, place, "climate", i)}
-                    className={`block rounded-xl px-2 py-2 text-center text-xs font-semibold transition-transform hover:-translate-y-0.5 ${f.best.includes(i) ? "ring-2 ring-white/80" : ""}`}
-                    style={badgeStyle(color)}
+                    className={`flex flex-col items-center gap-2 rounded-xl px-2 pt-3 pb-2.5 text-center text-[13px] font-medium text-ink transition-[box-shadow,translate] hover:-translate-y-0.5 ${f.best.includes(i) ? "ring-2 ring-accent" : ""}`}
+                    style={{ backgroundColor: `${color}2b` }}
                   >
                     {t.months[i]}
+                    <span className="h-1 w-6 rounded-full" style={{ backgroundColor: color }} aria-hidden="true" />
                   </Link>
                 </li>
               );
@@ -691,15 +692,15 @@ export async function CityPage({ locale, params }: { locale: Locale; params: Cit
           ]}
         />
       </Section>
-      <div className="grid gap-4 sm:gap-5 md:grid-cols-2">
+      <div className="grid items-start gap-4 sm:gap-5 md:grid-cols-2">
         <Section title={t.views.bestTime}>
-          <p className="text-sm leading-relaxed">{verdictText}</p>
+          <p className="text-[15px] leading-7 text-ink-2">{verdictText}</p>
         </Section>
         <Section title={t.views.whatToPack}>
-          <p className="text-sm leading-relaxed">{packText}</p>
+          <p className="text-[15px] leading-7 text-ink-2">{packText}</p>
         </Section>
       </div>
-      <Section title={t.views.compareYear} aside={<span className="text-xs text-slate-500 dark:text-slate-400">{t.views.rank(input.annualRank)}</span>}>
+      <Section title={t.views.compareYear} aside={<span className="text-xs text-ink-3">{t.views.rank(input.annualRank)}</span>}>
         <ClimateChart months={months} labels={t.months.map((_, i) => monthShort(i, locale))} highlight={month} ariaLabel={t.views.climateChart} />
         <ChartLegend t={t} />
       </Section>
@@ -710,10 +711,10 @@ export async function CityPage({ locale, params }: { locale: Locale; params: Cit
               <Link
                 href={placePath(locale, country, place, "climate", i)}
                 aria-current={i === month ? "page" : undefined}
-                className={`glass-soft block rounded-xl px-2 py-1.5 text-center text-xs ${i === month ? "font-bold ring-2 ring-sky-400" : "hover:-translate-y-0.5"}`}
+                className={`block rounded-xl border px-2 py-2.5 text-center text-xs transition-colors ${i === month ? "border-accent bg-accent-soft" : "border-line hover:border-line-strong hover:bg-subtle"}`}
               >
-                <span className="block font-semibold">{t.months[i]}</span>
-                <span className="tabular text-slate-500 dark:text-slate-400">
+                <span className="block font-semibold text-ink">{t.months[i]}</span>
+                <span className="tabular mt-0.5 block text-ink-3">
                   <Temp c={x.hi} /> / <Temp c={x.lo} />
                 </span>
               </Link>
@@ -721,7 +722,7 @@ export async function CityPage({ locale, params }: { locale: Locale; params: Cit
           ))}
         </ul>
         <p className="mt-3 text-sm">
-          <Link href={placePath(locale, country, place, "climate")} className="font-medium text-sky-600 hover:underline dark:text-sky-300">
+          <Link href={placePath(locale, country, place, "climate")} className="font-medium text-accent underline-offset-4 hover:underline">
             {t.city.climateLink(name)} →
           </Link>
         </p>
@@ -735,7 +736,7 @@ export async function CityPage({ locale, params }: { locale: Locale; params: Cit
 
 function DayChip({ t, day }: { t: Dictionary; day: DailyPoint }) {
   return (
-    <span className="inline-flex items-center gap-1.5 text-sm text-slate-600 dark:text-slate-300">
+    <span className="inline-flex items-center gap-1.5 text-sm text-ink-2">
       <WeatherIcon code={day.code} className="h-6 w-6" animated={false} />
       {describe(t, day.code)}
     </span>
@@ -776,7 +777,7 @@ function HourTable({
             if (dayHeaders && (i === 0 || dayKey(hours[i - 1].time, tz) !== key)) {
               rows.push(
                 <tr key={`d${key}`}>
-                  <th colSpan={7} scope="colgroup" className="px-2 pt-4 pb-1 text-left text-xs font-bold tracking-wide text-slate-600 uppercase dark:text-slate-300">
+                  <th colSpan={7} scope="colgroup" className="border-b border-line px-3 pt-7 pb-2 text-left text-[13px] font-semibold text-ink capitalize">
                     {dayLabel(h.time, tz, locale)}
                   </th>
                 </tr>
@@ -784,15 +785,15 @@ function HourTable({
             }
             const wet = (h.pop ?? 0) >= 0.4;
             rows.push(
-              <tr key={h.time} className={wet ? "bg-sky-400/10" : undefined}>
-                <td className={`${tdClass} font-semibold`}>{formatHour(h.time, tz, locale)}</td>
+              <tr key={h.time} className={wet ? "bg-rain/[0.06]" : undefined}>
+                <td className={`${tdClass} font-medium text-ink`}>{formatHour(h.time, tz, locale)}</td>
                 <td className={tdClass}>
                   <span className="flex items-center gap-1.5">
                     <WeatherIcon code={h.code} night={!h.isDay} className="h-6 w-6 shrink-0" animated={false} />
                     <span className="truncate">{describe(t, h.code)}</span>
                   </span>
                 </td>
-                <td className={`${tdClass} font-bold`}>
+                <td className={`${tdClass} font-semibold text-ink`}>
                   <Temp c={h.temp} />
                 </td>
                 <td className={tdClass}>
@@ -814,6 +815,9 @@ function HourTable({
 }
 
 function DayTable({ t, locale, tz, days }: { t: Dictionary; locale: Locale; tz: string; days: DailyPoint[] }) {
+  // One shared scale so the range bars compare across the whole fortnight.
+  const lo = Math.min(...days.map((d) => d.tempMin));
+  const span = Math.max(1, Math.max(...days.map((d) => d.tempMax)) - lo);
   return (
     <div className={tableWrap}>
       <table className={tableClass}>
@@ -833,7 +837,7 @@ function DayTable({ t, locale, tz, days }: { t: Dictionary; locale: Locale; tz: 
             <tr key={d.date}>
               <th scope="row" className={`${tdClass} text-left font-semibold capitalize`}>
                 {i === 0 ? t.common.today : i === 1 ? t.common.tomorrow : formatWeekday(d.time, tz, locale, "short")}
-                <span className="block text-[0.7rem] font-normal text-slate-500 dark:text-slate-400">
+                <span className="block text-xs font-normal text-ink-3">
                   {formatDayMonth(d.time, tz, locale)}
                 </span>
               </th>
@@ -844,10 +848,24 @@ function DayTable({ t, locale, tz, days }: { t: Dictionary; locale: Locale; tz: 
                 </span>
               </td>
               <td className={tdClass}>
-                <strong>
-                  <Temp c={d.tempMax} />
-                </strong>{" "}
-                / <Temp c={d.tempMin} />
+                <span className="flex items-center gap-2.5">
+                  <span className="w-9 shrink-0 text-right text-ink-3">
+                    <Temp c={d.tempMin} />
+                  </span>
+                  <span className="relative h-1.5 w-24 shrink-0 rounded-full bg-subtle dark:bg-line" aria-hidden="true">
+                    <span
+                      className="absolute inset-y-0 rounded-full"
+                      style={{
+                        left: `${((d.tempMin - lo) / span) * 100}%`,
+                        width: `${Math.max(6, ((d.tempMax - d.tempMin) / span) * 100)}%`,
+                        background: tempGradient(d.tempMin, d.tempMax),
+                      }}
+                    />
+                  </span>
+                  <span className="w-9 shrink-0 font-semibold text-ink">
+                    <Temp c={d.tempMax} />
+                  </span>
+                </span>
               </td>
               <td className={tdClass}>{d.precipitation >= 0.1 ? `${d.precipitation.toFixed(1)} mm` : "—"}</td>
               <td className={tdClass}>{d.pop === null ? "—" : `${Math.round(d.pop * 100)} %`}</td>
@@ -858,7 +876,7 @@ function DayTable({ t, locale, tz, days }: { t: Dictionary; locale: Locale; tz: 
                 {d.uvMax === null ? (
                   "—"
                 ) : (
-                  <span className="rounded px-1.5 py-0.5 text-xs font-bold" style={badgeStyle(UV_COLORS[uvLevel(d.uvMax)])}>
+                  <span className="tabular inline-block min-w-6 rounded-md px-1.5 py-0.5 text-center text-xs font-semibold" style={badgeStyle(UV_COLORS[uvLevel(d.uvMax)])}>
                     {Math.round(d.uvMax)}
                   </span>
                 )}
@@ -873,17 +891,13 @@ function DayTable({ t, locale, tz, days }: { t: Dictionary; locale: Locale; tz: 
 
 function ChartLegend({ t }: { t: Dictionary }) {
   return (
-    <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1 px-1 text-[0.7rem] text-slate-500 dark:text-slate-400">
-      <span className="inline-flex items-center gap-1.5">
-        <span className="h-0.75 w-5 rounded-full bg-orange-500" />
-        {t.tables.avgHigh}
+    <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1.5 text-xs text-ink-3">
+      <span className="inline-flex items-center gap-2">
+        <span className="h-4 w-2 rounded-full" style={{ background: tempGradient(0, 24, "0deg") }} />
+        {t.tables.avgHigh} / {t.tables.avgLow}
       </span>
-      <span className="inline-flex items-center gap-1.5">
-        <span className="h-0.75 w-5 rounded-full bg-blue-500" />
-        {t.tables.avgLow}
-      </span>
-      <span className="inline-flex items-center gap-1.5">
-        <span className="h-2.5 w-2.5 rounded-[3px] bg-sky-400/50" />
+      <span className="inline-flex items-center gap-2">
+        <span className="h-2.5 w-2.5 rounded-[3px] bg-rain/45" />
         {t.tables.precip} (mm)
       </span>
     </div>
@@ -924,11 +938,11 @@ function ClimateTable({
           {months.map((m, i) => (
             <tr key={i}>
               <th scope="row" className={`${tdClass} text-left font-semibold`}>
-                <Link href={placePath(locale, country, place, "climate", i)} className="text-sky-700 hover:underline dark:text-sky-300">
+                <Link href={placePath(locale, country, place, "climate", i)} className="text-accent underline-offset-4 hover:underline">
                   {t.months[i]}
                 </Link>
               </th>
-              <td className={`${tdClass} font-bold`}>
+              <td className={`${tdClass} font-semibold text-ink`}>
                 <Temp c={m.hi} />
               </td>
               <td className={tdClass}>
@@ -970,7 +984,7 @@ function ClimateTeaser({
         ]}
       />
       <p className="mt-3 text-sm">
-        <Link href={placePath(locale, country, place, "climate")} className="font-medium text-sky-600 hover:underline dark:text-sky-300">
+        <Link href={placePath(locale, country, place, "climate")} className="font-medium text-accent underline-offset-4 hover:underline">
           {t.city.climateLink(place[locale])} →
         </Link>
       </p>
@@ -1052,20 +1066,20 @@ function SunView({ t, locale, place }: { t: Dictionary; locale: Locale; place: P
             </thead>
             <tbody>
               {rows.map((row, i) => (
-                <tr key={row.date} className={i === 0 ? "bg-amber-400/10" : undefined}>
+                <tr key={row.date} className={i === 0 ? "bg-amber-400/[0.08]" : undefined}>
                   <th scope="row" className={`${tdClass} text-left font-semibold capitalize`}>
                     {dayLabel(noonOf(row.date), tz, locale)}
                   </th>
                   <td className={tdClass}>{time(row.s.sunrise)}</td>
                   <td className={tdClass}>{time(row.s.sunset)}</td>
                   <td className={tdClass}>{formatDuration(row.len / 60)}</td>
-                  <td className={`${tdClass} text-slate-500 dark:text-slate-400`}>{fmtChange(row.change)}</td>
+                  <td className={`${tdClass} text-ink-3`}>{fmtChange(row.change)}</td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
-        <p className="mt-3 text-xs text-slate-500 dark:text-slate-400">{t.views.sunNote}</p>
+        <p className="mt-4 text-xs leading-relaxed text-ink-3">{t.views.sunNote}</p>
       </Section>
 
       <div className="grid gap-4 sm:gap-5 md:grid-cols-2">
@@ -1082,11 +1096,11 @@ function SunView({ t, locale, place }: { t: Dictionary; locale: Locale; place: P
         <Section title={t.views.solstices}>
           <ul className="space-y-2">
             {solstices.map((x) => (
-              <li key={x.date} className="glass-soft rounded-xl px-3 py-2 text-sm">
-                <span className="block font-semibold">
+              <li key={x.date} className="rounded-xl bg-subtle px-4 py-3 text-sm">
+                <span className="block font-semibold text-ink">
                   {x.label} · {formatLongDayMonth(noonOf(x.date), tz, locale)}
                 </span>
-                <span className="tabular text-slate-600 dark:text-slate-300">
+                <span className="tabular text-ink-2">
                   {time(x.s.sunrise)} – {time(x.s.sunset)} · {formatDuration(x.s.daylight)}
                 </span>
               </li>

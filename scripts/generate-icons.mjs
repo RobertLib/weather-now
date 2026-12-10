@@ -15,9 +15,9 @@
  *   public/screenshot-narrow.png  manifest screenshot (375x812)
  *
  * Requires sharp (a dev dependency) and ImageMagick (`magick`) for the .ico.
- * Text is rendered with system fonts: Avenir Next (macOS) where available,
- * otherwise a fallback, so the text-bearing images differ between machines.
- * Regenerate them on macOS to keep the published look.
+ * Text is rendered with system fonts: Inter where installed, otherwise SF Pro
+ * or Helvetica Neue (macOS), so the text-bearing images differ between
+ * machines. Regenerate them on macOS to keep the published look.
  */
 import { execFileSync } from "node:child_process";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
@@ -32,88 +32,45 @@ const out = (file) => join(ROOT, file);
 
 /* ------------------------------------------------------------------ palette */
 
-// Mirrors the "clear day" sky and the amber accent used across the UI.
-const SKY = ["#075985", "#0ea5e9", "#7dd3fc"];
-const SUN = ["#fef3c7", "#fbbf24", "#f97316"];
-const CLOUD = ["#ffffff", "#dbe4ee"];
+// Mirrors the UI: the logo gradient, the dark canvas and the accent blues.
+const BRAND = ["#1f47d6", "#2b5cf6", "#38bdf8"];
+const SUN = "#ffd76a";
+const INK = { canvas: "#0a0c10", ink: "#eef1f6", ink2: "#adb6c6", ink3: "#8690a2", accent: "#86a4ff" };
+// Stops of the temperature scale (cool → warm), as in src/lib/palette.ts.
+const TEMP = ["#34aaf5", "#22c4c4", "#56cc78", "#d6c838", "#ffa030", "#f6603c"];
 
 /* ------------------------------------------------------------------- artwork */
 
-/**
- * Gradients are declared in user space so a shape built from several
- * overlapping primitives reads as one seamless object.
- */
 function defs(size) {
   return `
-    <linearGradient id="sky" gradientUnits="userSpaceOnUse"
-        x1="0" y1="0" x2="${size * 0.42}" y2="${size}">
-      <stop offset="0" stop-color="${SKY[0]}"/>
-      <stop offset="0.55" stop-color="${SKY[1]}"/>
-      <stop offset="1" stop-color="${SKY[2]}"/>
-    </linearGradient>
-    <linearGradient id="sun" gradientUnits="userSpaceOnUse"
-        x1="270" y1="70" x2="430" y2="250">
-      <stop offset="0" stop-color="${SUN[0]}"/>
-      <stop offset="0.45" stop-color="${SUN[1]}"/>
-      <stop offset="1" stop-color="${SUN[2]}"/>
-    </linearGradient>
-    <linearGradient id="cloud" gradientUnits="userSpaceOnUse"
-        x1="120" y1="200" x2="260" y2="400">
-      <stop offset="0" stop-color="${CLOUD[0]}"/>
-      <stop offset="1" stop-color="${CLOUD[1]}"/>
-    </linearGradient>
-    <radialGradient id="glow" gradientUnits="userSpaceOnUse"
-        cx="344" cy="160" r="190">
-      <stop offset="0" stop-color="#fde68a" stop-opacity="0.75"/>
-      <stop offset="0.6" stop-color="#fde68a" stop-opacity="0.18"/>
-      <stop offset="1" stop-color="#fde68a" stop-opacity="0"/>
-    </radialGradient>`;
-}
-
-const SUN_CX = 344;
-const SUN_CY = 180;
-const SUN_R = 62;
-
-/** Eight rays, drawn from a chunky stroke so they survive downscaling. */
-function rays() {
-  return Array.from({ length: 8 }, (_, i) => {
-    const a = (i * Math.PI) / 4 + Math.PI / 8;
-    const inner = SUN_R + 22;
-    const outer = SUN_R + 52;
-    const x1 = (SUN_CX + Math.cos(a) * inner).toFixed(1);
-    const y1 = (SUN_CY + Math.sin(a) * inner).toFixed(1);
-    const x2 = (SUN_CX + Math.cos(a) * outer).toFixed(1);
-    const y2 = (SUN_CY + Math.sin(a) * outer).toFixed(1);
-    return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/>`;
-  }).join("");
+    <linearGradient id="brand" gradientUnits="userSpaceOnUse"
+        x1="0" y1="${size}" x2="${size}" y2="0">
+      <stop offset="0" stop-color="${BRAND[0]}"/>
+      <stop offset="0.55" stop-color="${BRAND[1]}"/>
+      <stop offset="1" stop-color="${BRAND[2]}"/>
+    </linearGradient>`;
 }
 
 /**
- * The mark: sun behind a cloud, on a 512 grid.
+ * The mark on a 512 grid: the in-app LogoMark (src/components/Logo.tsx) at
+ * 16×. A sun rising over two horizon lines.
  *
- * `simplify` drops the rays and enlarges the sun, which keeps the glyph
- * readable at 16px where thin rays collapse into noise.
+ * `simplify` drops the lower line and thickens the horizon, which keeps the
+ * glyph readable at 16px where 1px lines collapse into noise.
  */
 function mark({ simplify = false } = {}) {
-  const sunR = simplify ? SUN_R + 20 : SUN_R;
-  return `
-  <circle cx="${SUN_CX}" cy="${SUN_CY}" r="185" fill="url(#glow)"/>
-  ${
-    simplify
-      ? ""
-      : `<g stroke="url(#sun)" stroke-width="19" stroke-linecap="round">${rays()}</g>`
+  const sun = `<path d="M153.6 252.8a102.4 102.4 0 0 1 204.8 0z" fill="${SUN}"/>`;
+  if (simplify) {
+    return `${sun}
+  <rect x="96" y="278.4" width="320" height="56" rx="28" fill="#fff"/>`;
   }
-  <circle cx="${SUN_CX}" cy="${SUN_CY}" r="${sunR}" fill="url(#sun)"/>
-  <g fill="url(#cloud)">
-    <circle cx="203" cy="292" r="90"/>
-    <circle cx="316" cy="323" r="64"/>
-    <circle cx="126" cy="335" r="60"/>
-    <rect x="66" y="331" width="314" height="81" rx="40.5"/>
-  </g>`;
+  return `${sun}
+  <rect x="96" y="278.4" width="320" height="35.2" rx="17.6" fill="#fff"/>
+  <rect x="160" y="342.4" width="192" height="35.2" rx="17.6" fill="#fff" opacity="0.6"/>`;
 }
 
 /** Bounding box of the full mark, used to recentre the inset variants. */
-const MARK_BOX = { x: 58, y: 66, w: 390, h: 346 };
+const MARK_BOX = { x: 96, y: 150.4, w: 320, h: 227.2 };
 
 /**
  * @param {object} options
@@ -121,7 +78,7 @@ const MARK_BOX = { x: 58, y: 66, w: 390, h: 346 };
  * @param {number} [options.inset] 0-1 share of the canvas the mark may occupy
  * @param {boolean} [options.simplify] use the reduced-detail glyph
  */
-function iconSvg({ radius = 112, inset = 1, simplify = false } = {}) {
+function iconSvg({ radius = 144, inset = 1, simplify = false } = {}) {
   const size = 512;
   let art = mark({ simplify });
 
@@ -131,12 +88,10 @@ function iconSvg({ radius = 112, inset = 1, simplify = false } = {}) {
     const cx = MARK_BOX.x + MARK_BOX.w / 2;
     const cy = MARK_BOX.y + MARK_BOX.h / 2;
     const half = Math.hypot(MARK_BOX.w, MARK_BOX.h) / 2;
-    const scale = (size * inset) / 2 / half;
+    const scale = Math.min(1, (size * inset) / 2 / half);
     const tx = size / 2 - cx * scale;
     const ty = size / 2 - cy * scale;
-    art = `<g transform="translate(${tx.toFixed(2)} ${ty.toFixed(
-      2
-    )}) scale(${scale.toFixed(4)})">${art}</g>`;
+    art = `<g transform="translate(${tx.toFixed(2)} ${ty.toFixed(2)}) scale(${scale.toFixed(4)})">${art}</g>`;
   }
 
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}">
@@ -145,264 +100,142 @@ function iconSvg({ radius = 112, inset = 1, simplify = false } = {}) {
     <clipPath id="frame"><rect width="${size}" height="${size}" rx="${radius}"/></clipPath>
   </defs>
   <g clip-path="url(#frame)">
-    <rect width="${size}" height="${size}" fill="url(#sky)"/>
+    <rect width="${size}" height="${size}" fill="url(#brand)"/>
     ${art}
   </g>
 </svg>`;
 }
 
-/* ------------------------------------------------------- social card (OG) */
+/* ------------------------------------------------- shared card decoration */
 
-const W = 1200;
-const H = 630;
-// Avenir Next is the closest geometric match to the UI's Outfit typeface.
-const DISPLAY = "Avenir Next, Futura, Helvetica Neue, sans-serif";
+// Inter where installed, then the closest system grotesques.
+const FONT = "Inter, SF Pro Display, Helvetica Neue, Helvetica, Arial, sans-serif";
 
-/**
- * Decorative cloud bank. Each blob fades out through a radial gradient rather
- * than a flat opacity, otherwise the hard ellipse edges read as lens flare.
- */
-const OG_BLOBS = [
-  [150, 118, 230, 68, 0.22],
-  [430, 62, 280, 58, 0.16],
-  [1000, 165, 320, 78, 0.18],
-  [790, 552, 360, 80, 0.14],
-  [230, 592, 300, 66, 0.16],
-];
-
-function ogCloudDefs() {
-  return OG_BLOBS.map(
-    ([cx, cy, rx, ry, o], i) => `
-    <radialGradient id="blob${i}" gradientUnits="userSpaceOnUse"
-        cx="${cx}" cy="${cy}" r="${rx}" fx="${cx}" fy="${cy}"
-        gradientTransform="translate(${cx} ${cy}) scale(1 ${(ry / rx).toFixed(
-      3
-    )}) translate(${-cx} ${-cy})">
-      <stop offset="0" stop-color="#ffffff" stop-opacity="${o}"/>
-      <stop offset="0.55" stop-color="#ffffff" stop-opacity="${(o * 0.6).toFixed(
-        3
-      )}"/>
-      <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
-    </radialGradient>`
-  ).join("");
-}
-
-function ogClouds() {
-  return OG_BLOBS.map(
-    ([cx, cy, rx], i) =>
-      `<circle cx="${cx}" cy="${cy}" r="${rx}" fill="url(#blob${i})"/>`
-  ).join("");
-}
-
-/** Catmull-Rom → cubic bezier, same easing the in-app chart uses. */
+/** Catmull-Rom → cubic bezier, same easing the in-app charts use. */
 function smoothPath(pts) {
-  let d = `M ${pts[0][0]} ${pts[0][1]}`;
+  let d = `M ${pts[0][0].toFixed(1)} ${pts[0][1].toFixed(1)}`;
   for (let i = 0; i < pts.length - 1; i++) {
     const p0 = pts[i - 1] ?? pts[i];
     const p1 = pts[i];
     const p2 = pts[i + 1];
     const p3 = pts[i + 2] ?? p2;
     const t = 0.18;
-    d += ` C ${p1[0] + (p2[0] - p0[0]) * t} ${p1[1] + (p2[1] - p0[1]) * t}, ${
-      p2[0] - (p3[0] - p1[0]) * t
-    } ${p2[1] - (p3[1] - p1[1]) * t}, ${p2[0]} ${p2[1]}`;
+    const c = (v) => v.toFixed(1);
+    d += ` C ${c(p1[0] + (p2[0] - p0[0]) * t)} ${c(p1[1] + (p2[1] - p0[1]) * t)}, ${c(p2[0] - (p3[0] - p1[0]) * t)} ${c(
+      p2[1] - (p3[1] - p1[1]) * t
+    )}, ${c(p2[0])} ${c(p2[1])}`;
   }
   return d;
 }
 
-/**
- * Temperature curve echoing the app's chart. Deliberately just a line — an
- * area fill under it needs a mask to avoid hard vertical edges, and reads as a
- * solid slab against the sky without one.
- */
-function ogCurve() {
-  const points = [
-    [0, 76],
-    [135, 40],
-    [270, 54],
-    [405, 16],
-    [540, 34],
-    [675, 4],
-    [810, 26],
-  ];
-  const dots = points
-    .map(
-      ([x, y]) =>
-        `<circle cx="${x}" cy="${y}" r="9" fill="#ffffff" stroke="#fbbf24" stroke-width="3.5"/>`
-    )
-    .join("");
+/** Background shared by the social card and the screenshots: dark canvas, brand light, dot grid. */
+function backdrop(w, h, id) {
+  const r = Math.max(w, h);
+  return {
+    defs: `
+    <radialGradient id="${id}-glow" gradientUnits="userSpaceOnUse" cx="${w * 0.82}" cy="${-h * 0.1}" r="${r * 0.75}">
+      <stop offset="0" stop-color="${BRAND[1]}" stop-opacity="0.55"/>
+      <stop offset="0.45" stop-color="${BRAND[1]}" stop-opacity="0.12"/>
+      <stop offset="1" stop-color="${BRAND[1]}" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="${id}-glow2" gradientUnits="userSpaceOnUse" cx="${w * 0.05}" cy="${h * 1.05}" r="${r * 0.5}">
+      <stop offset="0" stop-color="${BRAND[2]}" stop-opacity="0.22"/>
+      <stop offset="1" stop-color="${BRAND[2]}" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="${id}-dots" width="24" height="24" patternUnits="userSpaceOnUse">
+      <circle cx="1.5" cy="1.5" r="1.2" fill="#ffffff" fill-opacity="0.07"/>
+    </pattern>`,
+    body: `
+  <rect width="${w}" height="${h}" fill="${INK.canvas}"/>
+  <rect width="${w}" height="${h}" fill="url(#${id}-dots)"/>
+  <rect width="${w}" height="${h}" fill="url(#${id}-glow)"/>
+  <rect width="${w}" height="${h}" fill="url(#${id}-glow2)"/>`,
+  };
+}
 
-  return `<g transform="translate(300 448)">
-    <path d="${smoothPath(points)}" fill="none" stroke="#fde68a" stroke-width="7"
-      stroke-linecap="round" stroke-linejoin="round"/>
-    ${dots}
+/**
+ * A temperature curve stroked with the temperature scale. Just a line: an area
+ * under it shows hard vertical edges at both ends on the dark canvas.
+ */
+function tempCurve(width, height, id) {
+  const ys = [0.78, 0.6, 0.66, 0.38, 0.46, 0.16, 0.3, 0.08];
+  const pts = ys.map((y, i) => [(i / (ys.length - 1)) * width, y * height]);
+  const line = smoothPath(pts);
+  const stops = TEMP.map((c, i) => `<stop offset="${(i / (TEMP.length - 1)).toFixed(2)}" stop-color="${c}"/>`).join("");
+  return {
+    defs: `
+    <linearGradient id="${id}-line" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="${width}" y2="0">${stops}</linearGradient>`,
+    body: `
+    <path d="${line}" fill="none" stroke="url(#${id}-line)" stroke-width="${Math.max(4, height * 0.05).toFixed(1)}"
+      stroke-linecap="round" stroke-linejoin="round"/>`,
+  };
+}
+
+/** The app mark at an arbitrary size, reusing the icon artwork. */
+function markAt(x, y, size) {
+  return `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${(size / 512).toFixed(4)})">
+    <rect width="512" height="512" rx="144" fill="url(#brand)"/>
+    ${mark()}
   </g>`;
 }
 
+/* ------------------------------------------------------- social card (OG) */
+
+const W = 1200;
+const H = 630;
+
 function ogSvg() {
+  const bg = backdrop(W, H, "og");
+  const curve = tempCurve(1016, 150, "og");
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">
-  <defs>
-    <linearGradient id="ogsky" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="420" y2="${H}">
-      <stop offset="0" stop-color="#0c4a6e"/>
-      <stop offset="0.5" stop-color="#0284c7"/>
-      <stop offset="1" stop-color="#38bdf8"/>
-    </linearGradient>
-    <linearGradient id="ognow" gradientUnits="userSpaceOnUse" x1="700" y1="250" x2="1000" y2="330">
-      <stop offset="0" stop-color="#fde68a"/>
-      <stop offset="1" stop-color="#fb923c"/>
-    </linearGradient>
-    <radialGradient id="ogglow" gradientUnits="userSpaceOnUse" cx="1035" cy="118" r="260">
-      <stop offset="0" stop-color="#fde68a" stop-opacity="0.8"/>
-      <stop offset="1" stop-color="#fde68a" stop-opacity="0"/>
-    </radialGradient>
-    <linearGradient id="ogsun" gradientUnits="userSpaceOnUse" x1="985" y1="70" x2="1090" y2="175">
-      <stop offset="0" stop-color="${SUN[0]}"/>
-      <stop offset="0.45" stop-color="${SUN[1]}"/>
-      <stop offset="1" stop-color="${SUN[2]}"/>
-    </linearGradient>
-    ${ogCloudDefs()}
-    ${defs(512)}
-  </defs>
+  <defs>${bg.defs}${curve.defs}${defs(512)}</defs>
+  ${bg.body}
 
-  <rect width="${W}" height="${H}" fill="url(#ogsky)"/>
-  ${ogClouds()}
-  <circle cx="1035" cy="118" r="250" fill="url(#ogglow)"/>
-  <circle cx="1035" cy="118" r="58" fill="url(#ogsun)"/>
+  ${markAt(92, 96, 96)}
+  <text x="92" y="318" font-family="${FONT}" font-size="104" font-weight="600"
+    letter-spacing="-4" fill="${INK.ink}">Weather<tspan fill="${INK.accent}">Now</tspan></text>
+  <text x="96" y="380" font-family="${FONT}" font-size="34" font-weight="400"
+    fill="${INK.ink2}">Live conditions, hourly trends and a 14-day outlook</text>
 
-  <!-- App mark, reusing the icon artwork -->
-  <g transform="translate(92 128) scale(0.36)">
-    <rect width="512" height="512" rx="112" fill="url(#sky)"/>
-    ${mark()}
-  </g>
+  <g transform="translate(92 432)">${curve.body}</g>
 
-  <text x="308" y="272" font-family="${DISPLAY}" font-size="116" font-weight="700"
-    letter-spacing="-3" fill="#ffffff">Weather<tspan fill="url(#ognow)">Now</tspan></text>
-
-  <text x="312" y="336" font-family="${DISPLAY}" font-size="36" font-weight="500"
-    fill="#e0f2fe" opacity="0.94">Live conditions, hourly trends, 14-day outlook</text>
-
-  ${ogCurve()}
-
-  <text x="92" y="596" font-family="${DISPLAY}" font-size="27" font-weight="600"
-    fill="#bae6fd" opacity="0.9">weather-now.app</text>
+  <text x="92" y="${H - 34}" font-family="${FONT}" font-size="24" font-weight="500"
+    fill="${INK.ink3}">weather-now.app</text>
 </svg>`;
 }
 
 /* ------------------------------------------------- PWA manifest screenshots */
 
 /**
- * Branded cards for the manifest's `screenshots`, replacing the previous
- * placeholders in the same role. These are not captures of the running app —
- * real screenshots would serve the install prompt better.
+ * Branded cards for the manifest's `screenshots`, in the same role as before.
+ * These are not captures of the running app — real screenshots would serve
+ * the install prompt better.
  */
 function brandCardSvg(w, h) {
   const unit = Math.min(w, h);
-  const iconSize = unit * 0.23;
+  const narrow = w < 500;
+  const iconSize = unit * 0.2;
   const cx = w / 2;
-  // Stack the block slightly above centre; it reads better in tall frames.
-  const top = h * (h > w ? 0.3 : 0.24);
-  const titleSize = unit * 0.125;
-  const subSize = unit * (w < 500 ? 0.038 : 0.042);
-  const tagline =
-    w < 500
-      ? "Live conditions · trends · 14 days"
-      : "Live conditions · hourly trends · 14-day outlook";
-  const curveW = Math.min(w * 0.74, unit * 1.9);
-
-  const points = [
-    [0, 46],
-    [curveW * 0.17, 22],
-    [curveW * 0.34, 32],
-    [curveW * 0.5, 8],
-    [curveW * 0.67, 20],
-    [curveW * 0.84, 0],
-    [curveW, 14],
-  ];
-  const dots = points
-    .map(
-      ([x, y]) =>
-        `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${(
-          unit * 0.013
-        ).toFixed(1)}" fill="#fff" stroke="#fbbf24" stroke-width="${(
-          unit * 0.005
-        ).toFixed(1)}"/>`
-    )
-    .join("");
-
-  const blobs = [
-    [w * 0.15, h * 0.12, unit * 0.5, 0.2],
-    [w * 0.9, h * 0.08, unit * 0.55, 0.16],
-    [w * 0.25, h * 0.95, unit * 0.6, 0.14],
-    [w * 0.85, h * 0.8, unit * 0.5, 0.12],
-  ];
+  const top = h * (h > w ? 0.28 : 0.2);
+  const titleSize = unit * (narrow ? 0.15 : 0.13);
+  const subSize = unit * (narrow ? 0.042 : 0.042);
+  const tagline = narrow ? "Live conditions · 14 days" : "Live conditions · hourly trends · 14-day outlook";
+  const curveW = Math.min(w * 0.8, unit * 1.6);
+  const curveH = unit * 0.2;
+  const bg = backdrop(w, h, "sc");
+  const curve = tempCurve(curveW, curveH, "sc");
+  const titleY = top + iconSize + titleSize * 1.15;
+  const subY = titleY + subSize * 2.1;
 
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">
-  <defs>
-    <linearGradient id="bg" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="${(
-      w * 0.4
-    ).toFixed(0)}" y2="${h}">
-      <stop offset="0" stop-color="#0c4a6e"/>
-      <stop offset="0.5" stop-color="#0284c7"/>
-      <stop offset="1" stop-color="#38bdf8"/>
-    </linearGradient>
-    <linearGradient id="accent" x1="0" y1="0" x2="1" y2="0.6">
-      <stop offset="0" stop-color="#fde68a"/>
-      <stop offset="1" stop-color="#fb923c"/>
-    </linearGradient>
-    ${blobs
-      .map(
-        ([bx, by, r, o], i) => `
-    <radialGradient id="sblob${i}" gradientUnits="userSpaceOnUse" cx="${bx.toFixed(
-          0
-        )}" cy="${by.toFixed(0)}" r="${r.toFixed(0)}">
-      <stop offset="0" stop-color="#fff" stop-opacity="${o}"/>
-      <stop offset="1" stop-color="#fff" stop-opacity="0"/>
-    </radialGradient>`
-      )
-      .join("")}
-    ${defs(512)}
-  </defs>
-
-  <rect width="${w}" height="${h}" fill="url(#bg)"/>
-  ${blobs
-    .map(
-      ([bx, by, r], i) =>
-        `<circle cx="${bx.toFixed(0)}" cy="${by.toFixed(0)}" r="${r.toFixed(
-          0
-        )}" fill="url(#sblob${i})"/>`
-    )
-    .join("")}
-
-  <g transform="translate(${(cx - iconSize / 2).toFixed(1)} ${top.toFixed(
-    1
-  )}) scale(${(iconSize / 512).toFixed(4)})">
-    <rect width="512" height="512" rx="112" fill="url(#sky)"/>
-    ${mark()}
-  </g>
-
-  <text x="${cx}" y="${(top + iconSize + titleSize * 0.95).toFixed(1)}"
-    text-anchor="middle" font-family="${DISPLAY}" font-size="${titleSize.toFixed(
-    1
-  )}"
-    font-weight="700" letter-spacing="${(-titleSize * 0.03).toFixed(
-      2
-    )}" fill="#ffffff">Weather<tspan fill="url(#accent)">Now</tspan></text>
-
-  <text x="${cx}" y="${(top + iconSize + titleSize * 2.05).toFixed(1)}"
-    text-anchor="middle" font-family="${DISPLAY}" font-size="${subSize.toFixed(
-    1
-  )}"
-    font-weight="500" fill="#e0f2fe" opacity="0.94">${tagline}</text>
-
-  <g transform="translate(${(cx - curveW / 2).toFixed(1)} ${(
-    top +
-    iconSize +
-    titleSize * 2.9
-  ).toFixed(1)})">
-    <path d="${smoothPath(points)}" fill="none" stroke="#fde68a"
-      stroke-width="${(unit * 0.011).toFixed(1)}" stroke-linecap="round" stroke-linejoin="round"/>
-    ${dots}
-  </g>
+  <defs>${bg.defs}${curve.defs}${defs(512)}</defs>
+  ${bg.body}
+  ${markAt(cx - iconSize / 2, top, iconSize)}
+  <text x="${cx}" y="${titleY.toFixed(1)}" text-anchor="middle" font-family="${FONT}" font-size="${titleSize.toFixed(1)}"
+    font-weight="600" letter-spacing="${(-titleSize * 0.035).toFixed(2)}" fill="${INK.ink}">Weather<tspan fill="${INK.accent}">Now</tspan></text>
+  <text x="${cx}" y="${subY.toFixed(1)}" text-anchor="middle" font-family="${FONT}" font-size="${subSize.toFixed(1)}"
+    font-weight="400" fill="${INK.ink2}">${tagline}</text>
+  <g transform="translate(${(cx - curveW / 2).toFixed(1)} ${(subY + unit * 0.12).toFixed(1)})">${curve.body}</g>
 </svg>`;
 }
 
@@ -431,7 +264,7 @@ async function main() {
 }
 
 async function generate(tmp) {
-  const rounded = iconSvg({ radius: 112 });
+  const rounded = iconSvg({ radius: 144 });
   const maskable = iconSvg({ radius: 0, inset: 0.78 });
   const apple = iconSvg({ radius: 0, inset: 0.92 });
 
@@ -454,7 +287,7 @@ async function generate(tmp) {
 
   // Multi-resolution .ico. The 16px frame uses the reduced-detail glyph, where
   // the sun's rays would otherwise smear into a single blur.
-  const simple = iconSvg({ radius: 112, simplify: true });
+  const simple = iconSvg({ radius: 144, simplify: true });
   const icoSizes = [16, 32, 48];
   const icoParts = [];
   for (const size of icoSizes) {

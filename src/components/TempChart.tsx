@@ -2,14 +2,16 @@
 
 import { useId, useState } from "react";
 import { HourlyPoint } from "@/types/weather";
-import { SkyTheme } from "@/lib/conditions";
 import { UnitSystem, convertTemp, formatTemp, signed } from "@/lib/units";
+import { tempColor, tempStops } from "@/lib/palette";
+import { smoothPath } from "@/lib/chart";
 import { dayKey, formatHour, formatWeekday } from "@/lib/datetime";
 import { useI18n } from "@/i18n/client";
 
-const W = 760;
-const H = 260;
-const PAD = { top: 34, right: 26, bottom: 54, left: 26 };
+const W = 800;
+const H = 280;
+const PAD = { top: 44, right: 20, bottom: 70, left: 20 };
+const RAIN_BAND = 30;
 
 interface TempChartProps {
   items: HourlyPoint[];
@@ -17,14 +19,13 @@ interface TempChartProps {
   /** Hours between plotted points; the strip keeps every hour, the chart thins them. */
   step?: number;
   units: UnitSystem;
-  theme: SkyTheme;
 }
 
 /**
- * Temperature curve with a "feels like" trace and precipitation-chance bars.
- * Hand-rolled SVG — no charting dependency.
+ * Temperature curve coloured by the temperature scale, a "feels like" trace,
+ * and rain-chance bars along the bottom. Hand-rolled SVG — no chart library.
  */
-export default function TempChart({ items, tz, units, theme, step: every = 2 }: TempChartProps) {
+export default function TempChart({ items, tz, units, step: every = 2 }: TempChartProps) {
   const { t, locale } = useI18n();
   const uid = useId().replace(/:/g, "");
   const [active, setActive] = useState<number | null>(null);
@@ -37,26 +38,29 @@ export default function TempChart({ items, tz, units, theme, step: every = 2 }: 
   const lo = Math.min(...temps, ...feels);
   const hi = Math.max(...temps, ...feels);
   const span = Math.max(4, hi - lo);
-  const min = lo - span * 0.25;
-  const max = hi + span * 0.3;
+  const min = lo - span * 0.15;
+  const max = hi + span * 0.15;
 
   const innerW = W - PAD.left - PAD.right;
-  const innerH = H - PAD.top - PAD.bottom;
+  const plotBottom = H - PAD.bottom;
+  const innerH = plotBottom - PAD.top;
   const x = (i: number) => PAD.left + (i * innerW) / (points.length - 1);
-  const y = (t: number) => PAD.top + innerH * (1 - (t - min) / (max - min));
+  const y = (v: number) => PAD.top + innerH * (1 - (v - min) / (max - min));
+  const colW = innerW / (points.length - 1);
 
-  const tempPath = smoothPath(temps.map((t, i) => [x(i), y(t)]));
-  const feelsPath = smoothPath(feels.map((t, i) => [x(i), y(t)]));
-  const areaPath = `${tempPath} L ${x(points.length - 1)} ${PAD.top + innerH} L ${PAD.left} ${
-    PAD.top + innerH
-  } Z`;
+  const tempPts = temps.map((v, i) => [x(i), y(v)] as [number, number]);
+  const tempPath = smoothPath(tempPts);
+  const feelsPath = smoothPath(feels.map((v, i) => [x(i), y(v)] as [number, number]));
+  const areaPath = `${tempPath} L ${x(points.length - 1)} ${plotBottom} L ${x(0)} ${plotBottom} Z`;
 
-  const baseline = PAD.top + innerH;
-  const step = innerW / (points.length - 1);
+  // Gradient stops are in °C; the plot is in the visitor's units.
+  const toC = (v: number) => (units === "metric" ? v : ((v - 32) * 5) / 9);
+  const stops = [...tempStops(toC(min), toC(max))].reverse();
+  const rainBase = H - 22 - 16;
 
   return (
-    <div className="scroll-strip -mx-1 scroll-px-1 px-1">
-      <div style={{ minWidth: 600 }}>
+    <div className="scroller -mx-5 scroll-px-5 px-5 sm:mx-0 sm:px-0">
+      <div className="min-w-[600px]">
         <svg
           viewBox={`0 0 ${W} ${H}`}
           className="w-full"
@@ -69,138 +73,108 @@ export default function TempChart({ items, tz, units, theme, step: every = 2 }: 
           onPointerLeave={() => setActive(null)}
         >
           <defs>
-            <linearGradient id={`${uid}-area`} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor={theme.accent} stopOpacity="0.42" />
-              <stop offset="100%" stopColor={theme.accent} stopOpacity="0.02" />
+            <linearGradient id={`${uid}-line`} gradientUnits="userSpaceOnUse" x1="0" y1={PAD.top} x2="0" y2={plotBottom}>
+              {stops.map((s) => (
+                <stop key={s.offset} offset={1 - s.offset} stopColor={s.color} />
+              ))}
             </linearGradient>
-            <linearGradient id={`${uid}-line`} x1="0" y1="0" x2="1" y2="0">
-              <stop offset="0%" stopColor="#38bdf8" />
-              <stop offset="50%" stopColor={theme.accent} />
-              <stop offset="100%" stopColor="#f472b6" />
+            <linearGradient id={`${uid}-area`} gradientUnits="userSpaceOnUse" x1="0" y1={PAD.top} x2="0" y2={plotBottom}>
+              <stop offset="0%" stopColor={tempColor(toC(max))} stopOpacity="0.24" />
+              <stop offset="100%" stopColor={tempColor(toC(min))} stopOpacity="0" />
             </linearGradient>
           </defs>
 
+          {/* Baselines */}
+          {[0.25, 0.5, 0.75].map((k) => (
+            <line
+              key={k}
+              x1={PAD.left}
+              x2={W - PAD.right}
+              y1={PAD.top + innerH * k}
+              y2={PAD.top + innerH * k}
+              strokeDasharray="2 6"
+              className="stroke-line-strong"
+              strokeLinecap="round"
+            />
+          ))}
+
           {/* Day boundaries */}
           {points.map((p, i) => {
-            if (i === 0) return null;
-            if (dayKey(p.time, tz) === dayKey(points[i - 1].time, tz))
-              return null;
+            if (i === 0 || dayKey(p.time, tz) === dayKey(points[i - 1].time, tz)) return null;
+            const bx = x(i) - colW / 2;
             return (
               <g key={`sep-${p.time}`}>
-                <line
-                  x1={x(i) - step / 2}
-                  y1={PAD.top - 14}
-                  x2={x(i) - step / 2}
-                  y2={baseline + 26}
-                  strokeDasharray="3 5"
-                  className="stroke-slate-900/20 dark:stroke-white/20"
-                />
-                <text
-                  x={x(i) - step / 2 + 6}
-                  y={PAD.top - 18}
-                  className="fill-slate-500 text-[11px] font-semibold dark:fill-slate-400"
-                >
+                <line x1={bx} y1={PAD.top - 26} x2={bx} y2={H - 8} className="stroke-line-strong" />
+                <text x={bx + 8} y={PAD.top - 16} className="fill-accent text-[12px] font-semibold capitalize">
                   {formatWeekday(p.time, tz, locale, "short")}
                 </text>
               </g>
             );
           })}
 
-          {/* Precipitation chance */}
+          <path d={areaPath} fill={`url(#${uid}-area)`} />
+          <path d={feelsPath} fill="none" strokeWidth="1.75" strokeDasharray="1 6" strokeLinecap="round" className="stroke-ink-3" />
+          <path d={tempPath} fill="none" stroke={`url(#${uid}-line)`} strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+
+          {/* Rain chance */}
           {points.map((p, i) => {
             // No bar where the model gives no probability (unknown, not 0 %).
             if (p.pop === null) return null;
-            const h = p.pop * 34;
+            const h = Math.max(2, p.pop * RAIN_BAND);
+            const bw = Math.min(22, colW * 0.5);
             return (
               <rect
                 key={`pop-${p.time}`}
-                x={x(i) - Math.min(13, step * 0.28)}
-                y={baseline + 24 - h}
-                width={Math.min(26, step * 0.56)}
-                height={Math.max(1.5, h)}
+                x={x(i) - bw / 2}
+                y={rainBase - h}
+                width={bw}
+                height={h}
                 rx="3"
-                fill="#38bdf8"
-                opacity={p.pop < 0.05 ? 0.18 : 0.45 + p.pop * 0.5}
+                className="fill-rain"
+                opacity={p.pop < 0.05 ? 0.15 : 0.3 + p.pop * 0.6}
               />
             );
           })}
 
-          <line
-            x1={PAD.left - 10}
-            y1={baseline + 24}
-            x2={W - PAD.right + 10}
-            y2={baseline + 24}
-            className="stroke-slate-900/12 dark:stroke-white/12"
-          />
-
-          {/* Curves */}
-          <path d={areaPath} fill={`url(#${uid}-area)`} />
-          <path
-            d={feelsPath}
-            fill="none"
-            stroke={theme.accent}
-            strokeWidth="1.8"
-            strokeDasharray="4 5"
-            opacity="0.55"
-          />
-          <path
-            d={tempPath}
-            fill="none"
-            stroke={`url(#${uid}-line)`}
-            strokeWidth="3.2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-
-          {/* Points, labels, hit areas */}
           {points.map((p, i) => (
             <g key={p.time}>
               <circle
                 cx={x(i)}
                 cy={y(temps[i])}
-                r={active === i ? 6 : 4}
-                fill="#fff"
-                stroke={theme.accent}
+                r={active === i ? 6 : 3.5}
+                className="fill-surface"
+                stroke={tempColor(p.temp)}
                 strokeWidth="2.5"
                 style={{ transition: "r 150ms ease-out" }}
               />
               <text
                 x={x(i)}
-                y={y(temps[i]) - 13}
+                y={y(temps[i]) - 12}
                 textAnchor="middle"
-                className="fill-slate-800 text-[12.5px] font-bold dark:fill-slate-100"
+                className="fill-ink text-[13px] font-semibold"
                 style={{ fontVariantNumeric: "tabular-nums" }}
               >
                 {signed(Math.round(temps[i]))}°
               </text>
-              <text
-                x={x(i)}
-                y={H - 26}
-                textAnchor="middle"
-                className="fill-slate-500 text-[11px] font-medium dark:fill-slate-400"
-              >
+              <text x={x(i)} y={H - 22} textAnchor="middle" className="fill-ink-3 text-[12px]">
                 {formatHour(p.time, tz, locale)}
               </text>
-              {p.pop !== null && p.pop >= 0.15 && (
-                <text
-                  x={x(i)}
-                  y={H - 10}
-                  textAnchor="middle"
-                  className="fill-sky-600 text-[10px] font-semibold dark:fill-sky-300"
-                >
-                  {Math.round(p.pop * 100)}%
-                </text>
-              )}
+              <text
+                x={x(i)}
+                y={H - 4}
+                textAnchor="middle"
+                className={`text-[11px] font-semibold ${p.pop !== null && p.pop >= 0.15 ? "fill-rain" : "fill-transparent"}`}
+              >
+                {p.pop === null ? "" : `${Math.round(p.pop * 100)}%`}
+              </text>
               <rect
-                x={x(i) - step / 2}
+                x={x(i) - colW / 2}
                 y={0}
-                width={step}
+                width={colW}
                 height={H}
                 fill="transparent"
                 onPointerEnter={() => setActive(i)}
-                onFocus={() => setActive(i)}
-                tabIndex={-1}
-                style={{ cursor: "pointer" }}
+                style={{ cursor: "crosshair" }}
               />
             </g>
           ))}
@@ -208,35 +182,11 @@ export default function TempChart({ items, tz, units, theme, step: every = 2 }: 
           {/* Hover readout */}
           {active !== null && (
             <g pointerEvents="none">
-              <line
-                x1={x(active)}
-                y1={PAD.top - 12}
-                x2={x(active)}
-                y2={baseline + 24}
-                stroke={theme.accent}
-                strokeWidth="1.5"
-                opacity="0.5"
-              />
-              <g
-                transform={`translate(${Math.min(
-                  W - 150,
-                  Math.max(8, x(active) - 75)
-                )} 2)`}
-              >
-                <rect
-                  width="150"
-                  height="26"
-                  rx="8"
-                  className="fill-slate-900/85 dark:fill-slate-100/90"
-                />
-                <text
-                  x="75"
-                  y="17"
-                  textAnchor="middle"
-                  className="fill-white text-[11px] font-semibold dark:fill-slate-900"
-                >
-                  {formatHour(points[active].time, tz, locale)} ·{" "}
-                  {signed(Math.round(temps[active]))}° · {t.chart.feels}{" "}
+              <line x1={x(active)} y1={PAD.top - 8} x2={x(active)} y2={rainBase} className="stroke-ink-3" strokeWidth="1" />
+              <g transform={`translate(${Math.min(W - 168, Math.max(4, x(active) - 82))} 2)`}>
+                <rect width="164" height="28" rx="14" className="fill-ink" />
+                <text x="82" y="18.5" textAnchor="middle" className="fill-canvas text-[12px] font-semibold">
+                  {formatHour(points[active].time, tz, locale)} · {signed(Math.round(temps[active]))}° · {t.chart.feels}{" "}
                   {signed(Math.round(feels[active]))}°
                 </text>
               </g>
@@ -245,47 +195,23 @@ export default function TempChart({ items, tz, units, theme, step: every = 2 }: 
         </svg>
       </div>
 
-      <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 px-1 text-[0.7rem] text-slate-500 dark:text-slate-400">
-        <span className="inline-flex items-center gap-1.5">
+      <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-1.5 text-xs text-ink-3">
+        <span className="inline-flex items-center gap-2">
           <span
-            className="h-0.75 w-5 rounded-full"
-            style={{ backgroundColor: theme.accent }}
+            className="h-[3px] w-6 rounded-full"
+            style={{ background: `linear-gradient(90deg, ${tempColor(2)}, ${tempColor(14)}, ${tempColor(26)})` }}
           />
           {t.chart.temperature}
         </span>
-        <span className="inline-flex items-center gap-1.5">
-          <span
-            className="h-0.75 w-5 rounded-full opacity-60"
-            style={{
-              backgroundImage: `repeating-linear-gradient(90deg, ${theme.accent} 0 4px, transparent 4px 8px)`,
-            }}
-          />
+        <span className="inline-flex items-center gap-2">
+          <span className="w-6 border-t-2 border-dotted border-ink-3" />
           {t.chart.feelsLike}
         </span>
-        <span className="inline-flex items-center gap-1.5">
-          <span className="h-2.5 w-2.5 rounded-[3px] bg-sky-400/70" />
+        <span className="inline-flex items-center gap-2">
+          <span className="h-2.5 w-2.5 rounded-[3px] bg-rain/70" />
           {t.chart.pop}
         </span>
       </div>
     </div>
   );
-}
-
-/** Catmull-Rom → cubic bezier, so the curve stays smooth without overshooting. */
-function smoothPath(pts: Array<[number, number]>): string {
-  if (pts.length < 2) return "";
-  let d = `M ${pts[0][0]} ${pts[0][1]}`;
-
-  for (let i = 0; i < pts.length - 1; i++) {
-    const p0 = pts[i - 1] ?? pts[i];
-    const p1 = pts[i];
-    const p2 = pts[i + 1];
-    const p3 = pts[i + 2] ?? p2;
-    const t = 0.18;
-
-    d += ` C ${p1[0] + (p2[0] - p0[0]) * t} ${p1[1] + (p2[1] - p0[1]) * t}, ${
-      p2[0] - (p3[0] - p1[0]) * t
-    } ${p2[1] - (p3[1] - p1[1]) * t}, ${p2[0]} ${p2[1]}`;
-  }
-  return d;
 }
