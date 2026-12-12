@@ -14,7 +14,7 @@ import {
   placesIn,
 } from "@/lib/places";
 import { countryPath, homePath, placePath, worldPath } from "@/lib/routes";
-import { pageMetadata } from "@/lib/seo";
+import { fitTitle, pageMetadata } from "@/lib/seo";
 import { getSnapshots } from "@/lib/server-data";
 import { tempColor } from "@/lib/palette";
 import Breadcrumbs from "@/components/Breadcrumbs";
@@ -120,7 +120,7 @@ export function countryMetadata(locale: Locale, slug: string): Metadata {
   const sample = places.slice(0, 3).map((p) => p[locale]).join(", ");
   return pageMetadata({
     locale,
-    title: t.country.title(country[locale]),
+    title: fitTitle(t.country.title(country[locale])),
     description: t.country.description(country[locale], places.length, sample),
     path: countryPath(locale, country),
     alternates: { en: countryPath("en", country), cs: countryPath("cs", country) },

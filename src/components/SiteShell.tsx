@@ -2,7 +2,7 @@ import { Locale } from "@/i18n/config";
 import { getDictionary } from "@/i18n";
 import { I18nProvider } from "@/i18n/client";
 import { themeBootstrapScript } from "@/lib/theme";
-import { websiteSchema } from "@/lib/schema";
+import { organizationSchema, websiteSchema } from "@/lib/schema";
 import { inter } from "@/app/fonts";
 import Navigation from "./Navigation";
 import Footer from "./Footer";
@@ -27,7 +27,9 @@ export default function SiteShell({ locale, children }: { locale: Locale; childr
       <body className="antialiased">
         <WeatherIconDefs />
         <I18nProvider locale={locale}>
-          <JsonLd data={websiteSchema(t.meta.siteName, t.meta.description, locale)} />
+          <JsonLd
+            data={[websiteSchema(t.meta.siteName, t.meta.description, locale), organizationSchema(t.meta.siteName)]}
+          />
           <div className="flex min-h-screen flex-col">
             <Navigation />
             <main id="main" className="relative flex-1">

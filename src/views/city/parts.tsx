@@ -92,8 +92,12 @@ export function CityFrame({ locale, place, country, view, month, h1, lead, crumb
 
         <NearbyLinks locale={locale} place={place} country={country} view={view} month={month} />
 
-        <Link
-          href={`${pagePath(locale, "widget")}?place=${country.slug.en}/${place.slug.en}`}
+        {/* A fragment, not a query: crawlers treated every `?place=` as another
+            URL of the widget page (hundreds of canonical duplicates). A plain
+            link, because client navigation to an unknown fragment keeps the
+            scroll position and would open the builder at its footer. */}
+        <a
+          href={`${pagePath(locale, "widget")}#place=${country.slug.en}/${place.slug.en}`}
           className="card group flex items-center gap-4 p-4 transition-colors hover:border-line-strong sm:p-5"
         >
           <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-accent-soft text-accent">
@@ -101,7 +105,7 @@ export function CityFrame({ locale, place, country, view, month, h1, lead, crumb
           </span>
           <span className="flex-1 text-sm font-medium text-ink">{t.city.embedCta}</span>
           <ArrowRight className="h-4 w-4 text-ink-3 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
-        </Link>
+        </a>
       </div>
     </div>
   );

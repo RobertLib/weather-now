@@ -44,12 +44,28 @@ const META: Record<Page, Record<Locale, { title: string; description: string }>>
     },
   },
   privacy: {
-    en: { title: "Privacy Policy", description: "How WeatherNow handles your data: no accounts, no ad trackers, preferences stored in your browser." },
-    cs: { title: "Ochrana soukromí", description: "Jak WeatherNow zachází s vašimi daty: žádné účty, žádné reklamní sledování, nastavení zůstává ve vašem prohlížeči." },
+    en: {
+      title: "Privacy Policy",
+      description:
+        "How WeatherNow handles your data: no accounts and no ad trackers, preferences that stay in your browser, and anonymous, cookie-free visitor statistics.",
+    },
+    cs: {
+      title: "Ochrana soukromí",
+      description:
+        "Jak WeatherNow zachází s vašimi daty: žádné účty ani reklamní sledování, nastavení zůstává ve vašem prohlížeči a statistiky návštěvnosti jsou anonymní a bez cookies.",
+    },
   },
   terms: {
-    en: { title: "Terms of Service", description: "Terms of use for WeatherNow, its forecasts and the free weather widget." },
-    cs: { title: "Podmínky použití", description: "Podmínky použití WeatherNow, jeho předpovědí a bezplatného widgetu s počasím." },
+    en: {
+      title: "Terms of Service",
+      description:
+        "Terms of use for WeatherNow: the free forecasts and weather widget, the licences of the data behind them, and why forecasts must not be relied on for safety.",
+    },
+    cs: {
+      title: "Podmínky použití",
+      description:
+        "Podmínky použití WeatherNow: bezplatné předpovědi a widget s počasím, licence dat, ze kterých vycházejí, a proč se na předpověď nespoléhat v otázkách bezpečnosti.",
+    },
   },
 };
 

@@ -5,11 +5,27 @@ import { SITE_URL, absoluteUrl } from "@/lib/routes";
  * the initial HTML.
  */
 
-const PUBLISHER = {
+const AUTHOR = {
   "@type": "Person",
   name: "Robert Libsansky",
   url: "https://github.com/RobertLib",
 };
+
+const ORGANIZATION_ID = `${SITE_URL}/#organization`;
+
+/** The site as a brand: name, logo and profiles for search engines' knowledge panels. */
+export function organizationSchema(name: string) {
+  return {
+    "@context": "https://schema.org",
+    "@type": "Organization",
+    "@id": ORGANIZATION_ID,
+    name,
+    url: SITE_URL,
+    logo: { "@type": "ImageObject", url: absoluteUrl("/icon-512.png"), width: 512, height: 512 },
+    sameAs: ["https://github.com/RobertLib/weather-now"],
+    founder: AUTHOR,
+  };
+}
 
 export function websiteSchema(name: string, description: string, language: string) {
   return {
@@ -19,7 +35,7 @@ export function websiteSchema(name: string, description: string, language: strin
     url: SITE_URL,
     description,
     inLanguage: language,
-    publisher: PUBLISHER,
+    publisher: { "@id": ORGANIZATION_ID },
   };
 }
 

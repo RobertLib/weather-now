@@ -385,13 +385,16 @@ export interface Snapshot {
  * Current temperature for many places in one request (Open-Meteo accepts
  * comma-separated coordinates). Used by hub pages and the homepage grid.
  */
+/** Places per request; larger lists are fetched in sequential chunks. */
+export const SNAPSHOT_CHUNK = 50;
+
 export async function fetchSnapshots(
   points: Array<{ lat: number; lon: number }>,
   init?: FetchInit
 ): Promise<Array<Snapshot | null>> {
   const results: Array<Snapshot | null> = [];
-  for (let i = 0; i < points.length; i += 50) {
-    const chunk = points.slice(i, i + 50);
+  for (let i = 0; i < points.length; i += SNAPSHOT_CHUNK) {
+    const chunk = points.slice(i, i + SNAPSHOT_CHUNK);
     const params = new URLSearchParams({
       latitude: chunk.map((p) => roundCoord(p.lat)).join(","),
       longitude: chunk.map((p) => roundCoord(p.lon)).join(","),

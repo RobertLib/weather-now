@@ -7,7 +7,7 @@ import { Dictionary, describe, getDictionary } from "@/i18n";
 import type { DayBrief, OverviewProse, RangeProse, SunLine } from "@/i18n/en";
 import { Country, Place, getPlaceBySlug, placeLabels } from "@/lib/places";
 import { CityView, parseCityView, placePath } from "@/lib/routes";
-import { pageMetadata } from "@/lib/seo";
+import { fitTitle, pageMetadata } from "@/lib/seo";
 import { climateDatasetSchema, placePageSchema } from "@/lib/schema";
 import { getAirQuality, getForecast, renderTime } from "@/lib/server-data";
 import { slimForecast, upcomingDays, upcomingHours } from "@/lib/openmeteo";
@@ -237,23 +237,23 @@ function monthProseInput(name: string, months: MonthNormals[], m: number, place:
 function cityTexts(locale: Locale, r: Resolved): { title: string; description: string } {
   const t = getDictionary(locale);
   const name = r.place[locale];
-  const cname = r.country[locale];
+  const suffix = ` | ${r.country[locale]}`;
 
   switch (r.view) {
     case "climate":
       if (r.month !== undefined) {
         const m = r.climate![r.month];
         return {
-          title: t.city.meta.month(name, cname, r.month),
+          title: fitTitle(t.city.meta.month(name, r.month), suffix),
           description: t.city.desc.month(name, r.month, m.hi, m.lo, m.p),
         };
       }
       return {
-        title: t.city.meta.climate(name, cname),
+        title: fitTitle(t.city.meta.climate(name), suffix),
         description: t.city.desc.climate(name, climateProseInput(name, r.climate!)),
       };
     default:
-      return { title: t.city.meta[r.view](name, cname), description: t.city.desc[r.view](name) };
+      return { title: fitTitle(t.city.meta[r.view](name), suffix), description: t.city.desc[r.view](name) };
   }
 }
 

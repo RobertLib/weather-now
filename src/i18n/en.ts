@@ -511,7 +511,12 @@ const en = {
   },
 
   country: {
-    title: (country: string) => `Weather in ${country} — Current Temperatures & Forecasts`,
+    /** Title candidates, longest first (see `fitTitle`). */
+    title: (country: string) => [
+      `Weather in ${country} — Current Temperatures & Forecasts`,
+      `Weather in ${country} — Temperatures & Forecasts`,
+      `Weather in ${country}`,
+    ],
     description: (country: string, n: number, sample: string) =>
       n === 1
         ? `Current weather and forecast for ${sample}, ${country}. Hourly, 14-day and climate data.`
@@ -536,31 +541,41 @@ const en = {
       climate: "Climate",
     },
     tabsAria: "Forecast views",
+    /**
+     * Title candidates, longest first; `fitTitle` adds " | country" when it
+     * still fits and otherwise drops it before cutting words.
+     */
     meta: {
-      overview: (n: string, c: string) => `${n} Weather Forecast — Hourly & 14-Day | ${c}`,
-      tomorrow: (n: string, c: string) => `${n} Weather Tomorrow — Hourly Forecast | ${c}`,
-      hourly: (n: string, c: string) => `${n} Hourly Weather Forecast — Next 48 Hours | ${c}`,
-      "14-day": (n: string, c: string) => `${n} 14-Day Weather Forecast | ${c}`,
-      "air-quality": (n: string, c: string) => `Air Quality in ${n}, ${c} — AQI & Pollen Today`,
-      "sunrise-sunset": (n: string, c: string) => `Sunrise & Sunset Times in ${n}, ${c}`,
-      climate: (n: string, c: string) => `${n} Climate — Weather by Month & Best Time to Visit | ${c}`,
-      month: (n: string, c: string, m: number) => `${n} Weather in ${MONTHS[m]} — Temperature, Rain & Sun | ${c}`,
+      overview: (n: string) => [`${n} Weather Forecast — Hourly & 14-Day`, `${n} Weather Forecast`],
+      // Google answers "weather tomorrow" with its own box, so the title
+      // promises what the box lacks: the hours, rain timing and wind.
+      tomorrow: (n: string) => [`${n} Weather Tomorrow — Hour by Hour, Rain & Wind`, `${n} Weather Tomorrow`],
+      hourly: (n: string) => [`${n} Hourly Weather — Next 48 Hours`, `${n} Hourly Weather`],
+      "14-day": (n: string) => [`${n} 14-Day Weather Forecast`],
+      "air-quality": (n: string) => [`Air Quality in ${n} — AQI & Pollen Today`, `Air Quality in ${n}`],
+      "sunrise-sunset": (n: string) => [`Sunrise & Sunset Times in ${n}`, `Sunrise & Sunset in ${n}`],
+      climate: (n: string) => [`${n} Climate — Weather by Month & Best Time to Visit`, `${n} Climate & Best Time to Visit`, `${n} Climate`],
+      month: (n: string, m: number) => [
+        `${n} Weather in ${MONTHS[m]} — Temperature, Rain & Sun`,
+        `${n} Weather in ${MONTHS[m]} — Temperature & Rain`,
+        `${n} Weather in ${MONTHS[m]}`,
+      ],
     },
     desc: {
       // No live numbers: search engines keep a snippet for days, long after a
       // quoted "current" temperature has changed.
       overview: (n: string) =>
-        `${n} weather now, hourly forecast, 14-day outlook, air quality, sunrise and sunset times.`,
+        `${n} weather now and for the next 24 hours, a 14-day outlook, air quality and UV index, sunrise and sunset, and what to wear today.`,
       tomorrow: (n: string) =>
-        `Weather in ${n} tomorrow: hour-by-hour temperature, rain chance, wind and UV, plus sunrise and sunset.`,
+        `Weather in ${n} tomorrow, hour by hour: temperature, feels-like, when it will rain, wind gusts, UV index, sunrise and sunset.`,
       hourly: (n: string) =>
-        `Hour-by-hour weather forecast for ${n}: temperature, feels-like, rain chance and wind for the next 48 hours.`,
+        `Hourly weather forecast for ${n} for the next 48 hours: temperature, feels-like, chance of rain, precipitation and wind speed.`,
       "14-day": (n: string) =>
-        `14-day weather forecast for ${n}: daily highs and lows, rain, wind and UV for the next two weeks.`,
+        `14-day weather forecast for ${n}: daily highs and lows, chance of rain, precipitation, wind and UV index for the next two weeks.`,
       "air-quality": (n: string) =>
-        `Current air quality in ${n}: European and US AQI, PM2.5, PM10, ozone, NO₂ and pollen, plus a 4-day outlook.`,
+        `Current air quality in ${n}: European and US AQI, PM2.5, PM10, ozone, NO₂ and pollen levels, plus a 4-day outlook, updated hourly.`,
       "sunrise-sunset": (n: string) =>
-        `Sunrise, sunset and daylight length in ${n} for the next 30 days, plus moon phases and the solstices.`,
+        `Sunrise and sunset times and daylight length in ${n} for the next 30 days, plus moon phases, full and new moons and the solstices.`,
       climate: (n: string, p: ClimateProse) =>
         `Climate of ${n}: average temperatures, rainfall and sunshine by month. Warmest month ${MONTHS[p.warmest]}, best time to visit ${list(p.best.map((m) => MONTHS[m]))}.`,
       month: (n: string, m: number, hi: number, lo: number, p: number) =>

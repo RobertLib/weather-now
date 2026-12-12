@@ -27,8 +27,11 @@ export default function WidgetBuilder() {
     loadPlaceIndex()
       .then((idx) => {
         setIndex(idx);
-        // `?place=czechia/prague` (English slugs) preselects a city.
-        const wanted = new URLSearchParams(window.location.search).get("place");
+        // `#place=czechia/prague` (English slugs) preselects a city; the older
+        // `?place=` form still works for links already out there.
+        const wanted =
+          new URLSearchParams(window.location.hash.slice(1)).get("place") ??
+          new URLSearchParams(window.location.search).get("place");
         const match = wanted && idx.places.find((p) => `${idx.countries[p[1]][2]}/${p[4]}` === wanted);
         setPlaceKey(String((match || idx.places[0])[0]));
       })

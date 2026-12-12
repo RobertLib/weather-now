@@ -437,9 +437,9 @@ const cs: Dictionary = {
   inMonth: (m: number) => IN_MONTH[m],
 
   home: {
-    title: "WeatherNow — Počasí a předpověď pro každé město, po hodinách i na 14 dní",
+    title: "WeatherNow — předpověď počasí po hodinách i na 14 dní",
     description:
-      "Předpověď počasí zdarma a bez reklam pro jakékoli město na světě: aktuální stav, hodinová a 14denní předpověď, kvalita ovzduší, východ slunce a klimatické průměry.",
+      "Předpověď počasí zdarma a bez reklam pro každé město: aktuální stav, hodinová a 14denní předpověď, kvalita ovzduší, východ slunce a klimatické průměry.",
     h1: "Předpověď počasí pro každé město",
     lead: "Aktuální stav, vývoj po hodinách, výhled na 14 dní, kvalita ovzduší a klimatické průměry — pro jakékoli místo na Zemi.",
     yourWeather: "Vaše počasí",
@@ -471,7 +471,11 @@ const cs: Dictionary = {
   },
 
   country: {
-    title: (country: string) => `Počasí ${country} — aktuální teploty a předpověď`,
+    title: (country: string) => [
+      `Počasí ${country} — aktuální teploty a předpověď`,
+      `Počasí ${country} — teploty a předpověď`,
+      `Počasí ${country}`,
+    ],
     description: (country: string, n: number, sample: string) =>
       n === 1
         ? `Aktuální počasí a předpověď – ${sample} (${country}). Hodinová a 14denní předpověď i podnebí.`
@@ -495,28 +499,32 @@ const cs: Dictionary = {
     },
     tabsAria: "Pohledy na předpověď",
     meta: {
-      overview: (n: string, c: string) => `Počasí ${n} — předpověď po hodinách a na 14 dní | ${c}`,
-      tomorrow: (n: string, c: string) => `Počasí ${n} zítra — předpověď po hodinách | ${c}`,
-      hourly: (n: string, c: string) => `Počasí ${n} po hodinách — příštích 48 hodin | ${c}`,
-      "14-day": (n: string, c: string) => `Počasí ${n} na 14 dní — dlouhodobá předpověď | ${c}`,
-      "air-quality": (n: string, c: string) => `Kvalita ovzduší ${n} (${c}) — index a pyl dnes`,
-      "sunrise-sunset": (n: string, c: string) => `Východ a západ slunce ${n} (${c}) — časy na 30 dní`,
-      climate: (n: string, c: string) => `Podnebí ${n} — počasí podle měsíců a kdy jet | ${c}`,
-      month: (n: string, c: string, m: number) => `Počasí ${n} ${IN_MONTH[m]} — teploty, srážky, slunce | ${c}`,
+      overview: (n: string) => [`Počasí ${n} — předpověď po hodinách a na 14 dní`, `Počasí ${n} — předpověď`],
+      tomorrow: (n: string) => [`Počasí ${n} zítra — po hodinách, srážky a vítr`, `Počasí ${n} zítra`],
+      hourly: (n: string) => [`Počasí ${n} po hodinách — příštích 48 hodin`, `Počasí ${n} po hodinách`],
+      "14-day": (n: string) => [`Počasí ${n} na 14 dní — dlouhodobá předpověď`, `Počasí ${n} na 14 dní`],
+      "air-quality": (n: string) => [`Kvalita ovzduší ${n} — index a pyl dnes`, `Kvalita ovzduší ${n}`],
+      "sunrise-sunset": (n: string) => [`Východ a západ slunce ${n} — časy na 30 dní`, `Východ a západ slunce ${n}`],
+      climate: (n: string) => [`Podnebí ${n} — počasí podle měsíců a kdy jet`, `Podnebí ${n} po měsících`, `Podnebí ${n}`],
+      month: (n: string, m: number) => [
+        `Počasí ${n} ${IN_MONTH[m]} — teploty, srážky, slunce`,
+        `Počasí ${n} ${IN_MONTH[m]} — teploty a srážky`,
+        `Počasí ${n} ${IN_MONTH[m]}`,
+      ],
     },
     desc: {
       overview: (n: string) =>
-        `Počasí ${n}: aktuální stav, předpověď po hodinách, výhled na 14 dní, kvalita ovzduší, východ a západ slunce.`,
+        `Počasí ${n} teď a na příštích 24 hodin, výhled na 14 dní, kvalita ovzduší a UV index, východ a západ slunce a co si dnes obléct.`,
       tomorrow: (n: string) =>
-        `Počasí ${n} zítra: teplota po hodinách, šance na srážky, vítr a UV index, k tomu východ a západ slunce.`,
+        `Počasí ${n} zítra po hodinách: teplota a pocitová teplota, kdy bude pršet, nárazy větru, UV index a východ a západ slunce.`,
       hourly: (n: string) =>
-        `Hodinová předpověď počasí ${n}: teplota, pocitová teplota, srážky a vítr na příštích 48 hodin.`,
+        `Hodinová předpověď počasí ${n} na příštích 48 hodin: teplota, pocitová teplota, pravděpodobnost a úhrn srážek a rychlost větru.`,
       "14-day": (n: string) =>
-        `Předpověď počasí ${n} na 14 dní: denní maxima a minima, srážky, vítr a UV na dva týdny dopředu.`,
+        `Předpověď počasí ${n} na 14 dní: denní maxima a minima, pravděpodobnost a úhrn srážek, vítr a UV index, aktualizace každou hodinu.`,
       "air-quality": (n: string) =>
-        `Aktuální kvalita ovzduší ${n}: evropský i americký index, PM2,5, PM10, ozon, NO₂ a pyl, výhled na 4 dny.`,
+        `Kvalita ovzduší ${n} teď: evropský i americký index, PM2,5, PM10, ozon, NO₂ a pyl, výhled na 4 dny, aktualizace každou hodinu.`,
       "sunrise-sunset": (n: string) =>
-        `Východ a západ slunce ${n} a délka dne na příštích 30 dní, fáze Měsíce a slunovraty.`,
+        `Východ a západ slunce ${n} a délka dne na příštích 30 dní, k tomu fáze Měsíce, příští úplněk a nov a slunovraty.`,
       climate: (n: string, p: ClimateProse) =>
         `Podnebí ${n}: průměrné teploty, srážky a slunce po měsících. Nejtepleji ${IN_MONTH[p.warmest]}, nejlepší doba pro návštěvu: ${list(p.best.map((m) => MONTHS[m]))}.`,
       month: (n: string, m: number, hi: number, lo: number, p: number) =>

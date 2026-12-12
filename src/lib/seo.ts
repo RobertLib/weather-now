@@ -5,6 +5,23 @@ import { SITE_URL, absoluteUrl } from "@/lib/routes";
 
 export type Alternates = Partial<Record<Locale, string>>;
 
+/** Google cuts titles at about 600 px, roughly 60 characters. */
+export const TITLE_MAX = 60;
+
+/**
+ * Picks the most descriptive title that fits from candidates ordered longest
+ * first. The words sell the click, so `suffix` (e.g. " | Czechia") is added
+ * only where it still fits and is dropped before any words are. With nothing
+ * fitting, the shortest candidate wins.
+ */
+export function fitTitle(candidates: string[], suffix = ""): string {
+  for (const title of candidates) {
+    if ((title + suffix).length <= TITLE_MAX) return title + suffix;
+    if (title.length <= TITLE_MAX) return title;
+  }
+  return candidates[candidates.length - 1];
+}
+
 interface PageMetaInput {
   locale: Locale;
   title: string;
